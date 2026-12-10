@@ -92,8 +92,13 @@ def main(argv=None):
             course_ids.add(cid)
 
         sections = c.get('sections')
-        if not isinstance(sections, list) or not sections:
-            add('NO_SECTIONS', cid or cwhere, '')
+        if not isinstance(sections, list):
+            add('BAD_SECTIONS', cid or cwhere, 'sections must be a list')
+            continue
+        # An empty section list is a valid catalog-only course while question
+        # content is intentionally pending. Populated sections still receive
+        # the full validation below.
+        if not sections:
             continue
 
         for si, s in enumerate(sections):

@@ -49,12 +49,30 @@ const contrast = (a, b) => {
   const [hi, lo] = [relLum(a), relLum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-/* Reads `prop: #rgb` or `prop: #rrggbb` out of a CSS block. */
-const CSS_COLOUR = (block, prop) => {
-  const m = block.match(new RegExp('(?:^|[;{\\s])' + prop + ':\\s*(#[0-9a-f]{3,8})', 'i'));
-  return m ? m[1] : null;
+/* Read a declared colour and resolve its design token for the selected theme. */
+const CSS_SOURCE = html.slice(html.indexOf('<style>'), html.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
+const tokenValue = (name, theme) => {
+  const rootAt = CSS_SOURCE.indexOf(':root{');
+  const root = CSS_SOURCE.slice(rootAt, CSS_SOURCE.indexOf('}', rootAt));
+  const darkAt = CSS_SOURCE.indexOf('[data-theme="dark"]{');
+  const dark = CSS_SOURCE.slice(darkAt, CSS_SOURCE.indexOf('}', darkAt));
+  const read = (source, key) => {
+    const m = source.match(new RegExp(key + ':\\s*([^;]+)'));
+    return m ? m[1].trim() : null;
+  };
+  let value = (theme === 'dark' && read(dark, name)) || read(root, name);
+  for (let i = 0; value && i < 5; i++) {
+    const ref = value.match(/^var\((--[\w-]+)\)$/);
+    if (!ref) break;
+    value = (theme === 'dark' && read(dark, ref[1])) || read(root, ref[1]);
+  }
+  return value;
 };
-
+const CSS_COLOUR = (block, prop, theme = 'light') => {
+  const m = block.match(new RegExp('(?:^|[;{\\s])' + prop + ':\\s*(#[0-9a-f]{3,8}|var\\(--[\\w-]+\\))', 'i'));
+  if (!m) return null;
+  return m[1].startsWith('var(') ? tokenValue(m[1].slice(4, -1), theme) : m[1];
+};
 
 /* A tiny PNG header reader: width/height live in the IHDR chunk. */
 function pngSize(path) {
@@ -750,20 +768,20 @@ group('PWA·connection', () => {
     assert(contrast(lightBg, lightFg) >= 4.5,
       `light-mode toast contrast is ${contrast(lightBg, lightFg).toFixed(2)}:1, needs 4.5:1`);
 
-    const darkBg = CSS_COLOUR(dark, 'background');
-    const darkFg = CSS_COLOUR(dark, 'color');
+    const darkBg = CSS_COLOUR(dark, 'background', 'dark');
+    const darkFg = CSS_COLOUR(dark, 'color', 'dark');
     assert(darkBg && darkFg, `dark-mode toast needs explicit colours (got ${darkBg}/${darkFg})`);
     assert(contrast(darkBg, darkFg) >= 4.5,
       `dark-mode toast contrast is ${contrast(darkBg, darkFg).toFixed(2)}:1, needs 4.5:1`);
   });
 
   test('the update button is readable in dark mode too', () => {
-    const i = html.indexOf('[data-theme="dark"] .pwa-act{');
-    assert(i > -1, 'dark-mode .pwa-act rule missing');
+    const i = html.indexOf('.pwa-act{');
+    assert(i > -1, 'PWA update button rule missing');
     const block = html.slice(i, html.indexOf('}', i));
-    const bg = CSS_COLOUR(block, 'background');
-    const fg = CSS_COLOUR(block, 'color');
-    assert(bg && fg, `the dark-mode button needs explicit colours (got ${bg}/${fg})`);
+    const bg = CSS_COLOUR(block, 'background', 'dark');
+    const fg = CSS_COLOUR(block, 'color', 'dark');
+    assert(bg && fg, `the update button needs resolvable theme colours (got ${bg}/${fg})`);
     assert(contrast(bg, fg) >= 4.5,
       `dark-mode button contrast is ${contrast(bg, fg).toFixed(2)}:1, needs 4.5:1`);
   });
@@ -859,28 +877,23 @@ group('PWA·connection', () => {
 
 /* ------------------------------------------------------------------ */
 group('PWA·payload', () => {
-  test('the app remains self-contained: no external URLs beyond the SVG namespace and the contact link', () => {
+  test('the app stays self-contained while contact/social links remain outbound links', () => {
     const urls = [...html.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => m[0]);
-    const allowed = (u) => u.startsWith('http://www.w3.org/') || u.startsWith('https://wa.me');
+    const allowed = (u) => u.startsWith('http://www.w3.org/') || u.startsWith('https://wa.me') ||
+      u.startsWith('https://www.youtube.com/@Kodo_Medo') || u.startsWith('https://www.instagram.com/kodomedo/') ||
+      u.startsWith('https://www.facebook.com/profile.php?id=100092332248057');
     const bad = urls.filter((u) => !allowed(u));
     assert(bad.length === 0, 'unexpected external dependency: ' + bad.slice(0, 3).join(', '));
+    assert(html.includes('url("data:font/woff2;base64,'), 'Cairo font should be embedded for offline use');
+    assert(html.includes('class="social-link youtube"') && html.includes('class="social-link instagram"') &&
+      html.includes('class="social-link facebook"'), 'social icon links are incomplete');
   });
 
-  test('the portrait ships as WebP with a PNG fallback', () => {
-    const webp = join(SITE, 'src/figures/medo-developer.webp');
-    const png = join(SITE, 'src/figures/medo-developer.png');
-    assert(existsSync(webp), 'WebP portrait missing');
-    assert(existsSync(png), 'PNG fallback missing');
-    const head = readFileSync(webp).subarray(0, 12);
-    assert(head.subarray(0, 4).toString() === 'RIFF' && head.subarray(8, 12).toString() === 'WEBP',
-      'the .webp file is not really a WebP');
-    assert(html.includes('medo-developer.webp" type="image/webp"'), 'template must offer the WebP source');
-    assert(html.includes('<picture>'), 'portrait must sit in a <picture>');
-    /* The fallback must be the lighter PNG, not the original 900 KB artwork. */
-    assert(readFileSync(png).length < 200 * 1024,
-      `fallback PNG is ${(readFileSync(png).length / 1024).toFixed(0)} KB — should be resized`);
-    assert(readFileSync(webp).length < 80 * 1024,
-      `WebP portrait is ${(readFileSync(webp).length / 1024).toFixed(0)} KB — too heavy for offline`);
+  test('the developer portrait is not included in the app or offline cache', () => {
+    assert(!existsSync(join(SITE, 'src/figures/medo-developer.webp')), 'WebP portrait should be removed');
+    assert(!existsSync(join(SITE, 'src/figures/medo-developer.png')), 'PNG portrait should be removed');
+    assert(!html.includes('medo-developer'), 'template must not reference the portrait');
+    assert(!sw.includes('medo-developer'), 'service worker must not precache the portrait');
   });
 
   test('the complete offline download stays under 1 MB', () => {

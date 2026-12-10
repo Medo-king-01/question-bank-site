@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "بنك الأسئلة التفاعلي — ميد تيرم",
+  "name": "بنك الأسئلة التفاعلي — الفاينل",
   "short_name": "بنك الأسئلة",
-  "description": "8 مقررات و709 أسئلة مع تصحيح فوري وشرح، مراجعة ذكية، وتحليلات أداء — يعمل دون اتصال.",
+  "description": "بنك أسئلة الفاينل مع تصحيح فوري وشرح، مراجعة ذكية، وتحليلات أداء — يعمل دون اتصال.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -14,7 +14,7 @@
   ],
   "orientation": "portrait-primary",
   "background_color": "#ecebeb",
-  "theme_color": "#7c2a27",
+  "theme_color": "#E52729",
   "categories": [
     "education",
     "productivity"

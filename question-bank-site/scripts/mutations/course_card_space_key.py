@@ -10,7 +10,7 @@ The test suite must fail on this.
 """
 from pathlib import Path
 
-path = Path("src/app_template.html")
+path = Path("src/js/40-navigation-catalog.js")
 src = path.read_text(encoding="utf-8")
 
 GOOD = """      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {

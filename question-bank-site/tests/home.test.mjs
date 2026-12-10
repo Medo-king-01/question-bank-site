@@ -38,8 +38,8 @@ group('HOME · reading order', () => {
     eq(order[0], 'hm-welcome', 'welcome must come first');
     eq(order[1], 'hm-progress', 'progress summary follows when there is no session');
     eq(order[2], 'hm-review', 'smart review comes before the catalogue');
-    assert(order.includes('hm-section-head'), 'course section heading missing');
-    eq(order[order.length - 1], 'grid', 'course list must come last');
+    assert(order.includes('hm-course-group'), 'grouped course sections missing');
+    eq(order[order.length - 1], 'hm-course-group', 'course groups must come last');
   });
 
   it('slots the resume card directly under the welcome when a session exists', () => {
@@ -61,21 +61,21 @@ group('HOME · reading order', () => {
 });
 
 group('HOME · welcome', () => {
-  it('shows the bank size and the courses count from the real data', () => {
+  it('shows the courses count and today attempts without a total-question fact', () => {
     const { document, window } = boot();
     const facts = [...document.querySelectorAll('.hm-fact b')].map((b) => b.textContent.trim());
-    const total = ev(window, 'DATA.reduce((n,c)=>n+totalQ(c),0)');
-    eq(facts[0], String(total), 'total question count');
-    eq(facts[1], String(ev(window, 'DATA.length')), 'course count');
+    eq(facts[0], String(ev(window, 'DATA.length')), 'course count');
+    eq(facts[1], '0', 'today counter must start at zero');
+    eq(facts.length, 2, 'welcome should not show a total-question fact');
   });
 
   it('greets a brand-new visitor with a starting suggestion, not a fake statistic', () => {
     const { document } = boot();
     const lede = document.querySelector('.hm-lede').textContent;
     assert(/ما جاوبتش|ابدأ/.test(lede), `unexpected first-run copy: ${lede}`);
-    /* Facts are [total questions, courses, today's attempts]. */
+    /* Facts are [courses, today's attempts]. */
     const facts = [...document.querySelectorAll('.hm-fact b')].map((b) => b.textContent.trim());
-    eq(facts[2], '0', 'today counter must start at zero');
+    eq(facts[1], '0', 'today counter must start at zero');
     excludes(text(document), 'NaN', 'a missing value leaked into the page');
   });
 
@@ -95,7 +95,7 @@ group('HOME · welcome', () => {
       renderHome();
     })()`);
     const facts = [...document.querySelectorAll('.hm-fact b')].map((b) => b.textContent.trim());
-    eq(facts[2], '3', 'today counter must ignore older attempts');
+    eq(facts[1], '3', 'today counter must ignore older attempts');
     const expected = ev(window, 'computeAnalytics().accuracy');
     includes(text(document), `${expected}%`, 'progress accuracy must match the analytics');
   });
@@ -182,10 +182,33 @@ group('HOME · smart review', () => {
 });
 
 group('HOME · course list', () => {
-  it('renders one card per course, in data order', () => {
-    const { document, window } = boot();
-    const ids = [...document.querySelectorAll('[data-course]')].map((c) => c.dataset.course);
-    eq(ids, ev(window, 'DATA.map(c=>c.id)'), 'course order or count changed');
+  it('asks first-time visitors for a branch before showing courses', () => {
+    const { document, window } = boot({ seed: { 'qb.specialty': null } });
+    eq(document.querySelectorAll('[data-course]').length, 0, 'courses must stay hidden before branch selection');
+    eq(document.querySelectorAll('[data-specialty]').length, 2, 'both branches must be available');
+    document.querySelector('[data-specialty="commerce"]').click();
+    eq(JSON.parse(window.localStorage.getItem('qb.specialty')), 'commerce', 'branch choice was not saved');
+    eq([...document.querySelectorAll('[data-course]')].map((card) => card.dataset.course),
+      ['macro', 'invest', 'gov', 'ins', 'acct', 'ethics'], 'wrong courses shown for commerce');
+    eq(document.querySelector('[data-course="prog"]'), null, 'other branch courses should be hidden');
+  });
+
+  it('shows shared, elective, and selected-specialty courses, with a way to change later', () => {
+    const { document } = boot();
+    const groups = [...document.querySelectorAll('.hm-course-group')].map((group) => ({
+      title: group.querySelector('.hm-h2').textContent.trim(),
+      courses: [...group.querySelectorAll('[data-course]')].map((card) => card.dataset.course),
+    }));
+    eq(groups, [
+      { title: 'المقررات المشتركة', courses: ['macro', 'invest'] },
+      { title: 'المقررات الاختيارية المشتركة', courses: ['gov', 'ins'] },
+      { title: 'مقررات تخصص نظم المعلومات الأعمال', courses: ['prog', 'db'] },
+    ], 'course grouping changed');
+    document.querySelector('#changeSpecialty').click();
+    eq(document.querySelectorAll('[data-course]').length, 0, 'course cards should hide during branch change');
+    document.querySelector('[data-specialty="commerce"]').click();
+    eq(document.querySelector('[data-course="acct"]') !== null, true, 'new branch courses did not load');
+    eq(document.querySelector('[data-course="prog"]'), null, 'previous branch courses remained visible');
   });
 
   it('opens a course with Enter', () => {
@@ -437,8 +460,8 @@ group('HOME · states', () => {
     ev(window, 'renderHome()');
     const order = homeOrder(document);
     assert(order.includes('hm-welcome') && order.includes('hm-progress')
-      && order.includes('hm-review') && order.includes('grid'), 'dark mode lost sections');
-    eq(document.querySelectorAll('[data-course]').length, 8, 'dark mode lost course cards');
+      && order.includes('hm-review') && order.includes('hm-course-group'), 'dark mode lost sections');
+    eq(document.querySelectorAll('[data-course]').length, 6, 'dark mode lost selected-branch course cards');
   });
 
   it('survives a corrupted session without showing a broken resume card', () => {

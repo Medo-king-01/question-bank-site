@@ -63,6 +63,7 @@ const html = readFileSync(process.cwd() + '/index.html', 'utf8');
 const now = Date.now();
 const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://x.test/',
   beforeParse(w) {
+    w.localStorage.setItem('qb.specialty', JSON.stringify('mis'));
     w.localStorage.setItem('qb.history.v1', JSON.stringify({
       v: 1, attempts: [], sessions: [], streak: { current: 7, best: 9 },
     }));

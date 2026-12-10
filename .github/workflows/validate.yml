@@ -30,6 +30,10 @@ jobs:
         working-directory: question-bank-site
         run: python3 scripts/extract/audit.py --strict
 
+      - name: Validate modular source and bank schema
+        working-directory: question-bank-site
+        run: python3 -m unittest discover -s tests -p 'test_build.py'
+
       - name: Rebuild the standalone website
         working-directory: question-bank-site
         run: python3 scripts/build_site.py
@@ -50,39 +54,35 @@ jobs:
           PY
           node --check /tmp/question-bank-site.js
 
-      - name: Verify template structure
+      - name: Verify modular source structure
         working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           import re, sys
           from collections import Counter
           from pathlib import Path
-
-          src = Path("src/app_template.html").read_text(encoding="utf-8")
+          template = Path("src/app_template.html").read_text(encoding="utf-8")
           problems = []
-
-          # 1) exactly one <style> and one <script>, properly closed
+          if template.count("__CSS_BUNDLE__") != 1 or template.count("__JS_BUNDLE__") != 1:
+              problems.append("template must have one CSS and one JS bundle placeholder")
           for tag in ("style", "script"):
-              opens, closes = src.count("<%s>" % tag), src.count("</%s>" % tag)
-              if opens != 1 or closes != 1:
-                  problems.append("%s blocks: %d open, %d close" % (tag, opens, closes))
-
-          if not problems:
-              style = src[: src.index("</style>")]
-              js = src[src.index("<script>") : src.rindex("</script>")]
-              # 2) no JavaScript leaked into the stylesheet
-              if "function " in style:
-                  problems.append("JavaScript found inside <style>")
-              # 3) no duplicated top-level function definition
-              dupes = {n: c for n, c in Counter(re.findall(r"^function (\w+)", js, re.M)).items() if c > 1}
-              if dupes:
-                  problems.append("duplicate functions: %s" % dupes)
-
+              if template.count("<%s>" % tag) != 1 or template.count("</%s>" % tag) != 1:
+                  problems.append("template must contain one inline %s bundle slot" % tag)
+          css_files = sorted(Path("src/styles").glob("*.css"))
+          js_files = sorted(Path("src/js").glob("*.js"))
+          if not css_files or not js_files:
+              problems.append("CSS and JS source modules must exist")
+          css = "\n".join(p.read_text(encoding="utf-8") for p in css_files)
+          js = "\n".join(p.read_text(encoding="utf-8") for p in js_files)
+          dupes = {n: c for n, c in Counter(re.findall(r"^function (\w+)", js, re.M)).items() if c > 1}
+          if dupes:
+              problems.append("duplicate top-level functions: %s" % dupes)
+          if re.search(r"^\s*(?:import\s|export\s)", js, re.M):
+              problems.append("classic-script source must not contain import/export syntax")
           if problems:
-              for p in problems:
-                  print("::error::" + p)
+              for problem in problems: print("::error::" + problem)
               sys.exit(1)
-          print("template structure OK")
+          print("modular source structure OK")
           PY
 
       - name: Install test tooling (jsdom only; the site itself has no deps)
@@ -122,7 +122,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("src/app_template.html")
+          p = Path("src/js/00-core.js")
           s = p.read_text(encoding="utf-8")
           needle = "  return String(value).replace(/[&<>\"']/g, ch => ESC_MAP[ch]);"
           assert needle in s, "esc() implementation changed - update this mutation"
@@ -142,7 +142,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("src/app_template.html")
+          p = Path("src/js/10-progress.js")
           s = p.read_text(encoding="utf-8")
           needle = "stats.accuracy = stats.total ? Math.round(stats.correct / stats.total * 100) : 0;"
           assert needle in s, "accuracy formula changed - update this mutation"
@@ -161,7 +161,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("src/app_template.html")
+          p = Path("src/js/10-progress.js")
           s = p.read_text(encoding="utf-8")
           needle = "rec.level = Math.min(MASTERY_MAX_LEVEL, (rec.level || 0) + 1);"
           assert needle in s, "mastery promotion changed - update this mutation"
@@ -235,7 +235,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("src/app_template.html")
+          p = Path("src/js/10-progress.js")
           s = p.read_text(encoding="utf-8")
           needle = "    if ((rec.due || 0) > now) continue;\n    /* The map key is the id; rec.id is only a mirror"
           assert needle in s, "dueCount changed - update this mutation"
@@ -307,7 +307,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("src/app_template.html")
+          p = Path("src/js/20-question-services.js")
           s = p.read_text(encoding="utf-8")
           needle = "  for (const section of course.sections){"
           assert needle in s, "search scope changed - update this mutation"
@@ -362,7 +362,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("src/app_template.html")
+          p = Path("src/js/30-session-state.js")
           s = p.read_text(encoding="utf-8")
           needle = "if(left<=0){stopExamTimer();finish(true);}"
           assert needle in s, "timer auto-submit changed - update this mutation"

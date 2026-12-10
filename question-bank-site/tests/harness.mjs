@@ -75,6 +75,11 @@ export function boot({ seed = {}, storage = null } = {}) {
     },
   });
 
+  /* Existing interaction tests use a known branch; fresh-visitor tests seed
+     qb.specialty with null to exercise the required first-visit choice. */
+  if (window.localStorage.getItem('qb.specialty') === null) {
+    window.localStorage.setItem('qb.specialty', JSON.stringify('mis'));
+  }
   for (const [k, v] of Object.entries(seed)) {
     window.localStorage.setItem(k, JSON.stringify(v));
   }
@@ -152,7 +157,13 @@ export function cardByCourse(doc, courseId) {
 }
 
 export function clickCourse(doc, courseId) {
-  const card = cardByCourse(doc, courseId);
+  let card = cardByCourse(doc, courseId);
+  if (!card) {
+    const branch = ['acct', 'ethics'].includes(courseId) ? 'commerce' : 'mis';
+    doc.querySelector('#changeSpecialty')?.click();
+    doc.querySelector(`[data-specialty="${branch}"]`)?.click();
+    card = cardByCourse(doc, courseId);
+  }
   if (!card) throw new Failure(`course card not found: ${courseId}`);
   card.dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
   return card;

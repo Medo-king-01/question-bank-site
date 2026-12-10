@@ -13,7 +13,7 @@ The test suite must fail on this.
 """
 from pathlib import Path
 
-path = Path("src/app_template.html")
+path = Path("src/styles/home.css")
 src = path.read_text(encoding="utf-8")
 
 GOOD = ".hm-streak{\n  grid-column:1/-1;\n"
