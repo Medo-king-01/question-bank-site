@@ -1,0 +1,71 @@
+/* Design tokens: the seven supplied colours are the complete brand palette. */
+:root{
+  --color-1:#E52729; /* signal red */
+  --color-2:#E97371; /* soft coral */
+  --color-3:#1A1716; /* warm ink */
+  --color-4:#ECEBEB; /* soft paper */
+  --color-5:#A29594; /* taupe */
+  --color-6:#C4BCBA; /* stone */
+  --color-7:#DEDDDD; /* silver */
+
+  --bg:var(--color-4);
+  --bg2:var(--color-7);
+  --card:var(--color-4);
+  --card-2:var(--color-7);
+  --scrim:rgba(26,23,22,.58);
+
+  --ink:var(--color-3);
+  --ink-soft:var(--color-3);
+  --ink-on-accent:var(--color-3);
+
+  --line:var(--color-6);
+  --line-soft:var(--color-6);
+  --accent:var(--color-1);
+  --accent-fill:var(--color-2);
+  --accent-text:var(--color-3);
+  --accent-soft:var(--color-7);
+  --accent-hover:var(--color-3); --accent-hover-ink:var(--color-4);
+
+  /* State meaning is carried by labels and ✓ / ✕ marks as well as colour. */
+  --ok:var(--color-3); --ok-soft:var(--color-7); --ok-ink:var(--color-4);
+  --warn:var(--color-5); --warn-soft:var(--color-7); --warn-ink:var(--color-3);
+  --bad:var(--color-2); --bad-soft:var(--color-7); --bad-ink:var(--color-3); --bad-text:var(--color-3);
+
+  --shadow:0 14px 36px rgba(26,23,22,.08);
+  --shadow-sm:0 3px 12px rgba(26,23,22,.06);
+  --urgent:var(--color-3);
+  --urgent-soft:var(--color-2);
+  --focus:var(--color-1);
+  --focus-offset:2px;
+  --radius:20px; --topH:64px; --qbarH:0px;
+}
+[data-theme="dark"]{
+  --bg:var(--color-3);
+  --bg2:#262221;
+  --card:#302a29;
+  --card-2:#393231;
+  --scrim:rgba(0,0,0,.72);
+
+  --ink:var(--color-4);
+  --ink-soft:var(--color-6);
+  --ink-on-accent:var(--color-3);
+
+  --line:var(--color-5);
+  --line-soft:#4a4240;
+  --accent:var(--color-2);
+  --accent-fill:var(--color-2);
+  --accent-text:var(--color-2);
+  --accent-soft:#3d2b2a;
+  --accent-hover:var(--color-6); --accent-hover-ink:var(--color-3);
+
+  --ok:var(--color-6); --ok-soft:#2c2928; --ok-ink:var(--color-3);
+  --warn:var(--color-5); --warn-soft:#332d2c; --warn-ink:var(--color-3);
+  --bad:var(--color-7); --bad-soft:#332d2c; --bad-ink:var(--color-3); --bad-text:var(--color-2);
+
+  --shadow:0 16px 42px rgba(0,0,0,.38);
+  --shadow-sm:0 3px 14px rgba(0,0,0,.28);
+  --urgent:var(--color-4);
+  --urgent-soft:#3a3332;
+  --focus:var(--color-2);
+  --focus-offset:2px;
+}

@@ -1,0 +1,8 @@
+<svg width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="siteGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#C4BCBA" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="400" fill="url(#siteGrid)"/>
+</svg>

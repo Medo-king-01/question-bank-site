@@ -5,7 +5,7 @@ colour system meant hand-editing PNGs. This script makes them reproducible.
 
     python3 scripts/make_icons.py
 
-Mark: rounded maroon plate, off-white "A", soft-red tick. Sizes follow the
+Mark: rounded signal-red plate, off-white "A", soft-red tick. Sizes follow the
 manifest plus the two extra PNG favicons referenced by the page. The maskable
 variant bleeds to every edge because the platform applies its own mask.
 """
@@ -15,9 +15,9 @@ import struct
 import zlib
 
 # Brand palette
-PLATE = (0x7C, 0x2A, 0x27)   # --color-2
-GLYPH = (0xEC, 0xEB, 0xEB)   # --color-5
-TICK = (0xE9, 0x73, 0x71)    # --color-8
+PLATE = (0xE5, 0x27, 0x29)   # --color-1: signal red
+GLYPH = (0xEC, 0xEB, 0xEB)   # --color-4: soft paper
+TICK = (0xE9, 0x73, 0x71)    # --color-2: soft coral
 
 TARGETS = [
     (192, "icon-192.png", False),

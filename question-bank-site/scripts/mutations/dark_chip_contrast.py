@@ -1,21 +1,18 @@
 """Regress the dark-mode answer chip to the classic unreadable pair.
 
-The bug this guards against: a pale fill with a near-white label. In light mode
-the chip is a dark green / dark brick with off-white text, which is fine — but
-if someone later lightens the fill for dark mode (as the old indigo theme did)
-without flipping the text token too, the ✓ / ✕ label drops to roughly 1.1:1 and
-effectively disappears. Nothing about the DOM would look wrong; only a contrast
-check catches it.
+The bug this guards against: a pale answer-chip fill paired with an equally
+pale label. It can look plausible in a screenshot while the ✓ glyph nearly
+disappears; only a contrast check catches the regression.
 
 The test suite must fail on this.
 """
 from pathlib import Path
 
-path = Path("src/app_template.html")
+path = Path("src/styles/tokens.css")
 src = path.read_text(encoding="utf-8")
 
-GOOD = "  --ok:#62c99a;   --ok-soft:#1e3329;   --ok-ink:var(--color-4);"
-BAD = "  --ok:#e8f8f1;   --ok-soft:#1e3329;   --ok-ink:var(--color-5);"
+GOOD = "  --ok:var(--color-6); --ok-soft:#2c2928; --ok-ink:var(--color-3);"
+BAD = "  --ok:var(--color-4); --ok-soft:#2c2928; --ok-ink:var(--color-4);"
 
 if GOOD not in src:
     raise SystemExit("dark-mode --ok declaration not found; update this mutation")

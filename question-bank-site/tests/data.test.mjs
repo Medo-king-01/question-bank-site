@@ -19,12 +19,12 @@ group('DATA · question bank', () => {
     eq(ids, ['ethics', 'invest', 'acct', 'prog', 'macro', 'gov', 'ins', 'db'], 'course ids/order');
   });
 
-  it('still has 709 questions across 32 sections', () => {
+  it('keeps the eight-course catalogue intentionally empty until new finals are supplied', () => {
     const sections = data.reduce((n, c) => n + c.sections.length, 0);
     let total = 0;
     eachQuestion(() => total++);
-    eq(total, 709, 'question count');
-    eq(sections, 32, 'section count');
+    eq(total, 0, 'old questions must not return');
+    eq(sections, 0, 'catalogue-only courses have no placeholder sections');
   });
 
   it('every question id is present and globally unique', () => {
@@ -36,7 +36,7 @@ group('DATA · question bank', () => {
       ids.add(q.id);
     });
     eq(dupes, [], 'duplicate ids');
-    eq(ids.size, 709, 'unique id count');
+    eq(ids.size, 0, 'no old question ids should remain');
   });
 
   it('every mcq answer points at a real option', () => {

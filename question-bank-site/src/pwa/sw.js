@@ -37,8 +37,6 @@ const OPTIONAL = [
   './src/pwa/icon-512.png',
   './src/pwa/icon-maskable-512.png',
   './src/pwa/apple-touch-icon.png',
-  './src/figures/medo-developer.webp',
-  './src/figures/medo-developer.png',   /* fallback for browsers without WebP */
 ];
 
 self.addEventListener('install', (event) => {

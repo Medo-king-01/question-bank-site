@@ -1,0 +1,35 @@
+/* Source styles: shell */
+/* ---------- maker / contact footer ---------- */
+.foot{padding:34px 0 calc(38px + env(safe-area-inset-bottom));text-align:center}
+.footer-card{
+  max-width:760px;margin:0 auto;padding:24px 26px;
+  background:var(--card);border:1px solid var(--line);border-radius:24px;
+  box-shadow:var(--shadow-sm)
+}
+.footer-main{display:flex;align-items:center;justify-content:space-between;gap:22px;padding-bottom:20px;border-bottom:1px solid var(--line-soft)}
+.footer-identity{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.footer-label{font-size:12px;font-weight:800;color:var(--ink-soft)}
+.mk-name{font-size:22px;font-weight:950;letter-spacing:.2px;line-height:1.25;color:var(--ink)}
+.wa-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:46px;padding:10px 16px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+  border-radius:14px;background:var(--accent-fill);color:var(--ink-on-accent);
+  text-decoration:none;font-weight:850;font-size:13px;white-space:nowrap;direction:rtl;
+  box-shadow:0 5px 14px rgba(26,23,22,.08);transition:transform .16s,box-shadow .16s,background .16s
+}
+.wa-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.wa-btn:focus-visible,.social-link:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.wa-btn svg{width:19px;height:19px;flex:0 0 auto}
+.wa-btn .num{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.footer-social{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px}
+.social-links{display:flex;align-items:center;gap:9px}
+.social-link{
+  display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);
+  border-radius:14px;background:var(--bg2);color:var(--ink);transition:transform .16s,border-color .16s,background .16s,color .16s
+}
+.social-link svg{width:20px;height:20px;fill:currentColor}
+.social-link:hover{transform:translateY(-3px);background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+.foot-note{color:var(--ink-soft);font-size:12.5px;line-height:1.8;margin:14px 0 0}
+
+.empty{text-align:center;color:var(--ink-soft);padding:60px 20px}
+.hide{display:none !important}

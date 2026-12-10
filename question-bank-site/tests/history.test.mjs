@@ -319,14 +319,9 @@ group('ANALYTICS · arithmetic', () => {
     assert(hard[0].item && hard[0].item.q, 'question metadata missing');
   });
 
-  it('finds questions never answered', () => {
+  it('does not report unanswered items before new questions are supplied', () => {
     const { window } = boot();
-    eq(ev(window, 'unansweredQuestions().length'), 709, 'all questions should start un answered');
-    ev(window, `
-      const it = DATA[0].sections[0].items[0];
-      recordHistoryAttempt(it, it.ans, DATA[0]);
-    `);
-    eq(ev(window, 'unansweredQuestions().length'), 708, 'answered question still listed');
+    eq(ev(window, 'unansweredQuestions().length'), 0, 'the intentionally empty bank has no items');
   });
 
   it('buckets attempts by calendar day', () => {
@@ -349,7 +344,7 @@ group('ANALYTICS · screen', () => {
     const { document, window } = boot();
     document.querySelector('#anBtn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     eq(ev(window, 'state.view'), 'analytics', 'did not navigate');
-    includes(text(document), 'لسه ما فيش بيانات', 'empty state text');
+    includes(text(document), 'سيظهر سجل الأداء هنا بعد إضافة الاختبارات وبدء الحل', 'empty state text');
   });
 
   it('renders the overview numbers after activity', () => {

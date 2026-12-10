@@ -13,7 +13,7 @@
 /* CACHE_VERSION is filled in at build time from a hash of the generated
  * index.html, so shipping new content rolls the cache over automatically and
  * there is nothing to bump by hand. */
-const CACHE_VERSION = '42a92cd4461f';
+const CACHE_VERSION = '33ef5a65a7ee';
 const CACHE_NAME = 'question-bank-' + CACHE_VERSION;
 
 /* Everything the app needs to boot with no network. Paths are relative to the
@@ -37,8 +37,6 @@ const OPTIONAL = [
   './src/pwa/icon-512.png',
   './src/pwa/icon-maskable-512.png',
   './src/pwa/apple-touch-icon.png',
-  './src/figures/medo-developer.webp',
-  './src/figures/medo-developer.png',   /* fallback for browsers without WebP */
 ];
 
 self.addEventListener('install', (event) => {
