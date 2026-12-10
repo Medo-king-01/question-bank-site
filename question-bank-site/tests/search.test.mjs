@@ -202,7 +202,7 @@ group('SEARCH · matching', () => {
     const box = type(document, window, 'qqqzzz');
     assert(box.querySelector('.srch-empty'), 'no empty state');
     includes(box.textContent, 'قواعد البيانات', 'empty state does not name the scope');
-    includes(box.textContent, '122', 'empty state does not show the question count');
+    includes(box.textContent, '188', 'empty state does not show the question count');
   });
 });
 

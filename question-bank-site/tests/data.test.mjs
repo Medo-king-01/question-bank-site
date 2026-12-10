@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { group, it, assert, eq, ROOT, boot, ev, excludes, appHtml } from './harness.mjs';
+import { group, it, assert, eq, includes, ROOT, boot, ev, excludes, appHtml } from './harness.mjs';
 
 const data = JSON.parse(readFileSync(join(ROOT, 'src/data.json'), 'utf8'));
 
@@ -19,12 +19,75 @@ group('DATA · question bank', () => {
     eq(ids, ['ethics', 'invest', 'acct', 'prog', 'macro', 'gov', 'ins', 'db'], 'course ids/order');
   });
 
-  it('keeps the eight-course catalogue intentionally empty until new finals are supplied', () => {
+  it('imports database and programming batches and keeps remaining courses ready', () => {
+    const db = data.find((c) => c.id === 'db');
+    const prog = data.find((c) => c.id === 'prog');
     const sections = data.reduce((n, c) => n + c.sections.length, 0);
     let total = 0;
     eachQuestion(() => total++);
-    eq(total, 0, 'old questions must not return');
-    eq(sections, 0, 'catalogue-only courses have no placeholder sections');
+    eq(total, 407, 'imported question count');
+    eq(sections, 38, 'lecture/type sections');
+    eq(db.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 127, 'database multiple-choice count');
+    eq(db.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 61, 'database true/false count');
+    eq(prog.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 157, 'programming multiple-choice count');
+    eq(prog.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 62, 'programming true/false count');
+    assert(data.filter((c) => !['db', 'prog'].includes(c.id)).every((c) => c.sections.length === 0), 'remaining courses should stay empty');
+    const dbFigures = db.sections.flatMap((s) => s.questions).filter((q) => q.fig);
+    eq(dbFigures.length, 11, 'questions paired with database schema image');
+    assert(dbFigures.every((q) => q.fig === 'db1'), 'database questions use the schema image');
+    const progFigures = prog.sections.flatMap((s) => s.questions).filter((q) => q.fig);
+    eq(progFigures.length, 27, 'questions paired with programming flowcharts');
+    eq([...new Set(progFigures.map((q) => q.fig))].sort(), ['1', '2', '3'], 'programming questions use three distinct flowcharts');
+  });
+
+  it('opens the programming course with all questions and no section picker', () => {
+    const { window, document } = boot();
+    ev(window, "openCourse('prog')");
+    eq(document.querySelector('#secSeg'), null, 'section picker should be removed');
+    includes(document.querySelector('#startBtn').textContent, '219 سؤال', 'all programming questions should be available');
+  });
+
+  it('renders each programming flowchart beside its matching question', () => {
+    const { window, document } = boot();
+    const refs = [
+      ['prog-prog-lec4-mcq-051', '1'],
+      ['prog-prog-lec4-mcq-058', '2'],
+      ['prog-prog-lec4-mcq-064', '3'],
+    ];
+    for (const [id, key] of refs) {
+      ev(window, `
+        const course = DATA.find((c) => c.id === 'prog');
+        const question = course.sections.flatMap((s) => s.items).find((q) => q.id === ${JSON.stringify(id)});
+        state.course = course;
+        state.quiz = [question];
+        state.answers = {};
+        state.mode = 'study';
+        state.view = 'quiz';
+        render();
+      `);
+      const image = document.querySelector('.qfig img');
+      assert(image, `figure ${key} is missing from question ${id}`);
+      eq(image.dataset.zoom, key, `question ${id} has the wrong figure`);
+      assert(image.getAttribute('src').startsWith('data:image/png;base64,'), 'flowchart was not embedded for offline use');
+    }
+  });
+
+  it('renders the schema image beside a question that references figure 1', () => {
+    const { window, document } = boot();
+    ev(window, `
+      const course = DATA.find((c) => c.id === 'db');
+      const question = course.sections.flatMap((s) => s.items).find((q) => q.id === 'db-db-lec4-mcq-062');
+      state.course = course;
+      state.quiz = [question];
+      state.answers = {};
+      state.mode = 'study';
+      state.view = 'quiz';
+      render();
+    `);
+    const image = document.querySelector('.qfig img');
+    assert(image, 'the referenced figure is missing from the question');
+    eq(image.dataset.zoom, 'db1', 'wrong figure linked to the question');
+    assert(image.getAttribute('src').startsWith('data:image/png;base64,'), 'figure was not embedded for offline use');
   });
 
   it('every question id is present and globally unique', () => {
@@ -36,7 +99,7 @@ group('DATA · question bank', () => {
       ids.add(q.id);
     });
     eq(dupes, [], 'duplicate ids');
-    eq(ids.size, 0, 'no old question ids should remain');
+    eq(ids.size, 407, 'all imported question ids should be unique');
   });
 
   it('every mcq answer points at a real option', () => {
@@ -81,10 +144,11 @@ group('SECURITY · escaping', () => {
     const { window, document } = boot();
     const poison = '<img src=x onerror="window.__pwned=1">سؤال';
     ev(window, `
-      const victim = DATA[0].sections[0].items[0];
+      const course = DATA.find((c) => c.id === 'db');
+      const victim = course.sections[0].items[0];
       victim.q = ${JSON.stringify(poison)};
       victim.note = '<script>window.__pwned2=1<\/script>شرح';
-      state.course = DATA[0];
+      state.course = course;
       state.quiz = [victim];
       state.answers = {0: (victim.ans + 1) % victim.opts.length};
       state.mode = 'study';
@@ -107,11 +171,12 @@ group('SECURITY · escaping', () => {
     // text in every field it interpolates.
     const { window, document } = boot();
     ev(window, `
-      const victim = DATA[0].sections[0].items[0];
+      const course = DATA.find((c) => c.id === 'db');
+      const victim = course.sections[0].items[0];
       victim.q = '<img src=y onerror="window.__pwned3=1">سؤال';
       victim.opts = victim.opts.map(o => '<b>' + o + '</b>');
       victim.note = '<iframe src="javascript:1"></iframe>شرح';
-      state.course = DATA[0];
+      state.course = course;
       state.quiz = [victim];
       state.answers = {0: victim.ans};
       state.mode = 'study';
@@ -130,9 +195,10 @@ group('SECURITY · escaping', () => {
   it('escapes course and section titles on the course screen', () => {
     const { window, document } = boot();
     ev(window, `
-      DATA[0].title = '<b>عنوان خبيث</b>';
-      DATA[0].sections[0].title = '<i>قسم خبيث</i>';
-      openCourse(DATA[0].id);
+      const course = DATA.find((c) => c.id === 'db');
+      course.title = '<b>عنوان خبيث</b>';
+      course.sections[0].title = '<i>قسم خبيث</i>';
+      openCourse(course.id);
     `);
     const html = appHtml(document);
     excludes(html, '<b>عنوان خبيث', 'course title not escaped');
