@@ -161,6 +161,8 @@
   .footer-identity{align-items:center;text-align:center}
   .mk-name{font-size:20px}
   .wa-btn{width:100%;padding:10px 12px;font-size:12.8px}
+  .support-notice{inset-inline:12px;top:calc(var(--topH, 0px) + 10px);width:auto;padding:14px;border-radius:16px}
+  .support-notice-message{font-size:13.5px}
   .footer-social{flex-direction:column;gap:11px;padding-top:15px}
   .social-links{gap:12px}
   .foot-note{font-size:11.5px}

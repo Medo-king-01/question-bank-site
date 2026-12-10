@@ -26,10 +26,10 @@
   --accent-soft:var(--color-7);
   --accent-hover:var(--color-3); --accent-hover-ink:var(--color-4);
 
-  /* State meaning is carried by labels and ✓ / ✕ marks as well as colour. */
-  --ok:var(--color-3); --ok-soft:var(--color-7); --ok-ink:var(--color-4);
+  /* Status colors are semantic accents; the seven-color brand palette above stays unchanged. */
+  --ok:#287A45; --ok-soft:#E5F2E9; --ok-ink:#FFFFFF;
   --warn:var(--color-5); --warn-soft:var(--color-7); --warn-ink:var(--color-3);
-  --bad:var(--color-2); --bad-soft:var(--color-7); --bad-ink:var(--color-3); --bad-text:var(--color-3);
+  --bad:#C6282D; --bad-soft:#FAE8E8; --bad-ink:#FFFFFF; --bad-text:#B71C1C;
 
   --shadow:0 14px 36px rgba(26,23,22,.08);
   --shadow-sm:0 3px 12px rgba(26,23,22,.06);
@@ -58,9 +58,9 @@
   --accent-soft:#3d2b2a;
   --accent-hover:var(--color-6); --accent-hover-ink:var(--color-3);
 
-  --ok:var(--color-6); --ok-soft:#2c2928; --ok-ink:var(--color-3);
+  --ok:#69D48C; --ok-soft:#263B2D; --ok-ink:var(--color-3);
   --warn:var(--color-5); --warn-soft:#332d2c; --warn-ink:var(--color-3);
-  --bad:var(--color-7); --bad-soft:#332d2c; --bad-ink:var(--color-3); --bad-text:var(--color-2);
+  --bad:#FF7777; --bad-soft:#412B2B; --bad-ink:var(--color-3); --bad-text:#FF9693;
 
   --shadow:0 16px 42px rgba(0,0,0,.38);
   --shadow-sm:0 3px 14px rgba(0,0,0,.28);

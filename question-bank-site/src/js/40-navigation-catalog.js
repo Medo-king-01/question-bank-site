@@ -52,6 +52,7 @@ function render(){
   else if (state.view === 'result') renderResult();
   else if (state.view === 'analytics') renderAnalytics();
   syncBars();
+  syncSupportNudge();
 }
 
 function totalQ(c){ return c.sections.reduce((n,s)=>n+s.items.length,0); }
@@ -340,11 +341,11 @@ function renderCourse(){
   <div style="padding-top:22px">
     <button class="icon-btn ghost" onclick="goHome()">→ كل المقررات</button>
     <h1 style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:${c.color};display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
-    <p style="color:var(--ink-soft);margin:0 0 4px">${totalQ(c)} سؤال في ${c.sections.length} أقسام${best?` • أفضل نتيجة سابقة: <b>${best}%</b>`:''}</p>
+    <p style="color:var(--ink-soft);margin:0 0 4px">${totalQ(c)} سؤال${best?` • أفضل نتيجة سابقة: <b>${best}%</b>`:''}</p>
   </div>
   <div class="setup">
     <h2>جهّز جلستك</h2>
-    <div class="sub">اختر الأقسام وطريقة الحل ثم ابدأ.</div>
+    <div class="sub">اختر طريقة الحل ثم ابدأ.</div>
 
     <div class="label" style="margin-top:0">ابحث داخل المقرر</div>
     <div class="qsearch">
@@ -356,12 +357,6 @@ function renderCourse(){
       ${state.searchQuery ? `<button class="qsearch-x" id="clearSearch" aria-label="مسح البحث">✕</button>` : ''}
     </div>
     <div id="searchResults" role="region" aria-live="polite" aria-label="نتائج البحث"></div>
-
-    <div class="label">الأقسام</div>
-    <div class="seg" id="secSeg">
-      ${c.sections.map(s=>`<button data-id="${esc(s.id)}" class="${state.picked.includes(s.id)?'sel':''}">${esc(s.title)} (${s.items.length})</button>`).join('')}
-      <button id="allSecs" class="${state.picked.length===c.sections.length?'sel':''}">كل الأقسام</button>
-    </div>
 
     <div class="label">طريقة الحل</div>
     <div class="modecards" id="modeCards">
@@ -411,13 +406,6 @@ function renderCourse(){
   }
   if ($('#clearSearch')) $('#clearSearch').onclick = () => { state.searchQuery=''; renderCourse(); };
 
-  $('#secSeg').onclick = e => {
-    const b = e.target.closest('button'); if(!b) return;
-    if (b.id === 'allSecs'){ state.picked = c.sections.map(s=>s.id); renderCourse(); return; }
-    const id = b.dataset.id;
-    state.picked = state.picked.includes(id) ? state.picked.filter(x=>x!==id) : [...state.picked, id];
-    renderCourse();
-  };
   $('#modeCards').onclick = e => {
     const m = e.target.closest('.modecard'); if(!m) return;
     state.mode = m.dataset.mode; renderCourse();

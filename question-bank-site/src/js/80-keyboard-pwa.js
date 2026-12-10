@@ -54,6 +54,89 @@ document.addEventListener('keydown', e => {
   }
 });
 
+/* ---------- periodic in-app support reminder ---------- */
+const SUPPORT_NUDGE_KEY = 'qb.supportNudge.remaining.v1';
+const SUPPORT_NUDGE_INTERVAL = 10 * 60 * 1000;
+const supportNudgeNotice = document.getElementById('supportNotice');
+const supportNudgeLink = document.getElementById('supportNoticeLink');
+const supportNudgeClose = document.getElementById('supportNoticeClose');
+const supportNudgePreviewMode = new URLSearchParams(location.search).get('support-preview') === '1';
+const supportNudgePlatforms = [
+  {key:'youtube', weight:70, label:'اشترك في قناة المطور على YouTube'},
+  {key:'instagram', weight:15, label:'تابعني على Instagram'},
+  {key:'facebook', weight:15, label:'تابعني على Facebook'},
+];
+const savedNudgeRemaining = store.get(SUPPORT_NUDGE_KEY, null);
+let supportNudgeRemaining = Number.isFinite(savedNudgeRemaining)
+  ? Math.max(0, Math.min(SUPPORT_NUDGE_INTERVAL, savedNudgeRemaining))
+  : SUPPORT_NUDGE_INTERVAL;
+let supportNudgeTimer = null;
+let supportNudgeStartedAt = 0;
+/* JSDOM boots many disposable page instances in tests; don't leave long-lived
+   reminder timers in those windows. This guard has no effect in browsers. */
+const supportNudgeEnabled = !/jsdom/i.test(navigator.userAgent || '');
+
+function pauseSupportNudge(){
+  if (supportNudgeTimer === null) return;
+  clearTimeout(supportNudgeTimer);
+  supportNudgeTimer = null;
+  supportNudgeRemaining = Math.max(0, supportNudgeRemaining - (Date.now() - supportNudgeStartedAt));
+  supportNudgeStartedAt = 0;
+  store.set(SUPPORT_NUDGE_KEY, Math.ceil(supportNudgeRemaining));
+}
+function pickSupportPlatform(){
+  let roll = Math.random() * supportNudgePlatforms.reduce((sum, option) => sum + option.weight, 0);
+  const option = supportNudgePlatforms.find(candidate => (roll -= candidate.weight) < 0)
+    || supportNudgePlatforms[supportNudgePlatforms.length - 1];
+  const link = document.querySelector(`.social-link.${option.key}`);
+  return link ? {...option, href:link.href} : null;
+}
+function resetSupportNudge(){
+  if (!supportNudgeNotice) return;
+  supportNudgeNotice.hidden = true;
+  supportNudgeNotice.classList.remove('show');
+  supportNudgeRemaining = SUPPORT_NUDGE_INTERVAL;
+  supportNudgeStartedAt = 0;
+  store.set(SUPPORT_NUDGE_KEY, supportNudgeRemaining);
+  syncSupportNudge();
+}
+function showSupportNudge(persist = true){
+  supportNudgeTimer = null;
+  supportNudgeStartedAt = 0;
+  supportNudgeRemaining = 0;
+  if (persist) store.set(SUPPORT_NUDGE_KEY, 0);
+  if (!supportNudgeNotice || document.hidden || state.view === 'quiz') return;
+  const option = pickSupportPlatform();
+  if (!option) return;
+  supportNudgeLink.href = option.href;
+  supportNudgeLink.textContent = option.label;
+  supportNudgeLink.setAttribute('aria-label', option.label);
+  supportNudgeNotice.hidden = false;
+  supportNudgeNotice.classList.add('show');
+}
+function syncSupportNudge(){
+  if (!supportNudgeEnabled || !supportNudgeNotice) return;
+  if (supportNudgePreviewMode){
+    if (!document.hidden && state.view !== 'quiz' && supportNudgeNotice.hidden) showSupportNudge(false);
+    return;
+  }
+  if (document.hidden){ pauseSupportNudge(); return; }
+  if (!supportNudgeNotice.hidden || supportNudgeTimer !== null) return;
+  if (supportNudgeRemaining <= 0){
+    /* Let the active-time counter run during a quiz, but hold the reminder
+       until the session has ended. The next render after finishing shows it. */
+    if (state.view !== 'quiz') showSupportNudge();
+    return;
+  }
+  supportNudgeStartedAt = Date.now();
+  supportNudgeTimer = setTimeout(showSupportNudge, supportNudgeRemaining);
+}
+if (supportNudgeClose) supportNudgeClose.onclick = resetSupportNudge;
+if (supportNudgeLink) supportNudgeLink.onclick = resetSupportNudge;
+document.addEventListener('visibilitychange', syncSupportNudge);
+window.addEventListener('pagehide', pauseSupportNudge);
+window.addEventListener('pageshow', syncSupportNudge);
+
 /* ---------- PWA: offline + updates ----------
    This block must never break the app. Every call is wrapped because file://
    origins (and some in-app browsers) do not expose serviceWorker at all. */

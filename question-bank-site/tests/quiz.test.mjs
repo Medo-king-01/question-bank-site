@@ -13,7 +13,7 @@ const RKEY = 'qb.review.v1';   // legacy
 const MKEY = 'qb.mastery.v1';  // mastery model
 
 /* Put the site on a course setup screen with a single section selected. */
-function openCourseReady(doc, win, courseId = 'acct') {
+function openCourseReady(doc, win, courseId = 'db') {
   clickCourse(doc, courseId);
   assert(doc.querySelector('#startBtn'), 'start button missing on course screen');
 }
@@ -29,11 +29,12 @@ function selectOnlySection(doc, win, keepIndex = 0) {
 }
 
 group('STUDY MODE · instant feedback', () => {
-  it('shows the course screen with its sections and start button', () => {
-    const { document } = boot();
-    openCourseReady(document, document.defaultView);
+  it('shows the course setup without a section picker', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
     includes(text(document), 'جهّز جلستك', 'setup heading');
-    assert(document.querySelectorAll('#secSeg button').length > 1, 'section chips missing');
+    eq(document.querySelector('#secSeg'), null, 'section picker should be removed');
+    includes(document.querySelector('#startBtn').textContent, '188 سؤال', 'all course questions should be included');
   });
 
   it('marks the correct answer green and the wrong pick red', () => {
@@ -143,14 +144,14 @@ group('EXAM MODE · answers hidden until the end', () => {
   });
 
   it('does not overwrite a stored best score with a worse one', () => {
-    const { document, window } = boot({ seed: { 'qb.best': { acct: 95 } } });
+    const { document, window } = boot({ seed: { 'qb.best': { db: 95 } } });
     openCourseReady(document, window);
     selectOnlySection(document, window, 0);
     setMode(document, 'exam');
     startQuizByClick(document);
     ev(window, 'finish()'); // nothing answered -> 0%
     const best = JSON.parse(window.localStorage.getItem('qb.best'));
-    eq(best.acct, 95, 'worse score overwrote the best score');
+    eq(best.db, 95, 'worse score overwrote the best score');
   });
 });
 
@@ -162,7 +163,7 @@ group('SESSION · persistence and resume', () => {
     clickOption(document, 0, 0);
     const sess = JSON.parse(window.localStorage.getItem(SKEY));
     assert(sess, 'no session saved');
-    eq(sess.courseId, 'acct', 'session course');
+    eq(sess.courseId, 'db', 'session course');
     eq(sess.answers['0'], 0, 'session answer');
     assert(Array.isArray(sess.quiz) && sess.quiz.length > 0, 'session has no questions');
   });
@@ -377,14 +378,14 @@ group('REVIEW · mastery queue', () => {
   it('an overdue question becomes due again once its date passes', () => {
     const { window } = boot();
     ev(window, `
-      const it = DATA[0].sections[0].items[0];
+      const it = DATA.find(c=>c.id==='db').sections[0].items[0];
       updateMastery(it, it.ans, Date.now() - 5 * 86400000);   // promoted 5 days ago
       updateMastery(it, it.ans, Date.now() - 5 * 86400000);
     `);
     eq(ev(window, 'dueCount(Date.now())'), 1, 'overdue question not queued');
     const due = ev(window, 'dueQuestions(Date.now())');
     eq(due.length, 1, 'dueQuestions length');
-    eq(due[0].it.id, ev(window, 'DATA[0].sections[0].items[0].id'), 'wrong question queued');
+    eq(due[0].it.id, ev(window, "DATA.find(c=>c.id==='db').sections[0].items[0].id"), 'wrong question queued');
   });
 
   it('a level-5 question is scheduled 28 days out, not retired', () => {
@@ -392,10 +393,10 @@ group('REVIEW · mastery queue', () => {
     /* Answer "now" five times so `due` is measured from today, which is what
        the learner experiences. */
     ev(window, `
-      const it = DATA[0].sections[0].items[0];
+      const it = DATA.find(c=>c.id==='db').sections[0].items[0];
       for (let i = 0; i < 5; i++) updateMastery(it, it.ans, Date.now());
     `);
-    const rec = ev(window, 'loadMastery().items[DATA[0].sections[0].items[0].id]');
+    const rec = ev(window, "loadMastery().items[DATA.find(c=>c.id==='db').sections[0].items[0].id]");
     eq(rec.level, 5, 'level');
     /* The interval table promises a review every 28 days at the top level,
        so the question must keep a future date rather than disappear. */
@@ -406,7 +407,7 @@ group('REVIEW · mastery queue', () => {
   it('a level-5 question comes back for review once its 28 days pass', () => {
     const { window } = boot();
     ev(window, `
-      const it = DATA[0].sections[0].items[0];
+      const it = DATA.find(c=>c.id==='db').sections[0].items[0];
       for (let i = 0; i < 5; i++) updateMastery(it, it.ans, Date.now());
       /* jump the clock past the 28-day appointment */
       const m = loadMastery();
@@ -421,7 +422,7 @@ group('REVIEW · mastery queue', () => {
   it('a stable question that is not yet due stays out of the queue', () => {
     const { window } = boot();
     ev(window, `
-      const it = DATA[0].sections[0].items[0];
+      const it = DATA.find(c=>c.id==='db').sections[0].items[0];
       for (let i = 0; i < 5; i++) updateMastery(it, it.ans, Date.now());
     `);
     eq(ev(window, 'dueCount(Date.now())'), 0, 'not due for 28 days');

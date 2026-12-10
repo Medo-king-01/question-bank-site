@@ -141,6 +141,16 @@ group('COLOUR · contrast', () => {
     pair('dark signal red as a non-text accent', resolve(dark, '--accent'), bg, 3);
   });
 
+  it('uses green for correct answers and red for incorrect answers in both themes', () => {
+    const rgb = (hex) => [0, 2, 4].map((i) => parseInt(hex.replace('#', '').slice(i, i + 2), 16));
+    for (const [theme, css] of [['light', root], ['dark', dark]]) {
+      const [or, og, ob] = rgb(resolve(css, '--ok'));
+      const [br, bg, bb] = rgb(resolve(css, '--bad'));
+      assert(og > or && og > ob, `${theme} correct-answer color is not green`);
+      assert(br > bg && br > bb, `${theme} incorrect-answer color is not red`);
+    }
+  });
+
   it('labels on the interactive fill are readable in both themes', () => {
     pair('light label on interactive fill', resolve(root, '--ink-on-accent'), resolve(root, '--accent-fill'), 4.5);
     pair('dark label on interactive fill', resolve(dark, '--ink-on-accent'), resolve(dark, '--accent-fill'), 4.5);

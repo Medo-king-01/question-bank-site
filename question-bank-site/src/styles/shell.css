@@ -12,13 +12,34 @@
 .mk-name{font-size:22px;font-weight:950;letter-spacing:.2px;line-height:1.25;color:var(--ink)}
 .wa-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:9px;
-  min-height:46px;padding:10px 16px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
-  border-radius:14px;background:var(--accent-fill);color:var(--ink-on-accent);
+  min-height:46px;padding:10px 16px;border:1px solid #176B3B;
+  border-radius:14px;background:#1F8A4C;color:#FFFFFF;
   text-decoration:none;font-weight:850;font-size:13px;white-space:nowrap;direction:rtl;
   box-shadow:0 5px 14px rgba(26,23,22,.08);transition:transform .16s,box-shadow .16s,background .16s
 }
-.wa-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.wa-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow);background:#176B3B}
 .wa-btn:focus-visible,.social-link:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.support-notice{
+  position:fixed;z-index:80;inset-inline-start:16px;top:calc(var(--topH, 0px) + 12px);
+  width:min(420px,calc(100vw - 32px));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;
+  padding:16px 18px;background:var(--card);color:var(--ink);border:1px solid var(--line);
+  border-inline-start:4px solid var(--accent);border-radius:18px;box-shadow:var(--shadow);
+  animation:support-notice-in .2s ease-out both
+}
+.support-notice[hidden]{display:none}
+.support-notice-message{grid-column:1/-1;margin:0;font-size:14px;font-weight:750;line-height:1.75}
+.support-notice-link{
+  display:inline-flex;justify-content:center;align-items:center;min-height:40px;padding:8px 13px;
+  border-radius:11px;background:var(--accent-fill);color:var(--ink-on-accent);font-size:13px;font-weight:850;
+  text-decoration:none;text-align:center
+}
+.support-notice-link:hover{filter:brightness(1.06)}
+.support-notice-close{
+  min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;
+  background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer
+}
+.support-notice-link:focus-visible,.support-notice-close:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@keyframes support-notice-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .wa-btn svg{width:19px;height:19px;flex:0 0 auto}
 .wa-btn .num{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 .footer-social{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px}

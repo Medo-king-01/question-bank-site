@@ -15,10 +15,24 @@ class DataSchemaTests(unittest.TestCase):
     def setUp(self):
         self.data = json.loads((ROOT / "src/data.json").read_text(encoding="utf-8"))
 
-    def test_catalog_only_courses_are_valid_and_preserved(self):
-        self.assertEqual(build_site.validate_data(self.data), 0)
+    def test_first_database_batch_is_valid_and_preserved(self):
+        self.assertEqual(build_site.validate_data(self.data), 407)
         self.assertEqual(len(self.data), 8)
-        self.assertTrue(all(course["sections"] == [] for course in self.data))
+        courses = {course["id"]: course for course in self.data}
+        db = courses["db"]["sections"]
+        prog = courses["prog"]["sections"]
+        self.assertEqual(sum(len(s["questions"]) for s in db if s["type"] == "mcq"), 127)
+        self.assertEqual(sum(len(s["questions"]) for s in db if s["type"] == "tf"), 61)
+        self.assertEqual(sum(len(s["questions"]) for s in prog if s["type"] == "mcq"), 157)
+        self.assertEqual(sum(len(s["questions"]) for s in prog if s["type"] == "tf"), 62)
+        self.assertEqual(sum(len(c["sections"]) for c in courses.values()), 38)
+        self.assertTrue(all(not course["sections"] for cid, course in courses.items() if cid not in ("db", "prog")))
+        db_figures = [q for section in db for q in section["questions"] if q.get("fig")]
+        self.assertEqual(len(db_figures), 11)
+        self.assertTrue(all(q["fig"] == "db1" for q in db_figures))
+        prog_figures = [q for section in prog for q in section["questions"] if q.get("fig")]
+        self.assertEqual(len(prog_figures), 27)
+        self.assertEqual({q["fig"] for q in prog_figures}, {"1", "2", "3"})
         palette = {"#E52729", "#E97371", "#1A1716", "#ECEBEB", "#A29594", "#C4BCBA", "#DEDDDD"}
         self.assertTrue(all(course["color"] in palette for course in self.data))
 
@@ -55,6 +69,11 @@ class DataSchemaTests(unittest.TestCase):
 
 
 class SourceLayoutTests(unittest.TestCase):
+    def test_uploaded_programming_pdf_is_preserved_as_a_source(self):
+        pdf = ROOT / "sources/بنك-أسئلة-تصميم-برامج-الحاسب-الآلي-الفاينل.pdf"
+        self.assertTrue(pdf.is_file())
+        self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"))
+
     def test_declared_build_sources_exist_and_are_nonempty(self):
         for relative in build_site.STYLE_SOURCES + build_site.SCRIPT_SOURCES:
             path = ROOT / "src" / relative

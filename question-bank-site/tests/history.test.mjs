@@ -319,9 +319,9 @@ group('ANALYTICS · arithmetic', () => {
     assert(hard[0].item && hard[0].item.q, 'question metadata missing');
   });
 
-  it('does not report unanswered items before new questions are supplied', () => {
+  it('reports the imported database batch as unanswered before study begins', () => {
     const { window } = boot();
-    eq(ev(window, 'unansweredQuestions().length'), 0, 'the intentionally empty bank has no items');
+    eq(ev(window, 'unansweredQuestions().length'), 407, 'all imported questions start unanswered');
   });
 
   it('buckets attempts by calendar day', () => {
