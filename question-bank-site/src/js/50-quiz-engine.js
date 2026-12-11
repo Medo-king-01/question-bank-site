@@ -11,6 +11,7 @@ function buildPool(sectionIds, filterFn){
   return pool;
 }
 function startReview(){
+  closeActiveQuiz();
   const due = dueQuestions(Date.now());
   if (!due.length){ renderHome(); return; }
   const pool = due.slice(0, 100).map(({it}) => ({
@@ -22,15 +23,17 @@ function startReview(){
   state.mode = 'study'; state.isReview = true;
   state.quiz = pool; state.answers = {}; state.idx = 0; state.view = 'quiz';
   state.reviewed = false; state.deadline = null;
-  state.examRecorded = false; state.timeExpired = false;
+  state.examRecorded = false; state.timeExpired = false; state.originCourseId = null;
   state.sessionId = openHistorySession({
     mode: 'study', courseId: '__review', courseTitle: 'مراجعة الأخطاء',
     isReview: true, total: pool.length,
   });
-  render(); window.scrollTo(0,0);
+  render(); window.scrollTo(0,0); focusWithoutScroll($('#qh0'));
 }
 
 function startQuiz(pool,options={}){
+  closeActiveQuiz();
+  if (!Object.hasOwn(SPECIAL_COURSES, state.course?.id)) state.originCourseId = null;
   let selected=pool?pool.slice():buildPool(state.picked);
   if(!pool&&state.mode==='exam'&&state.examCount!=='all'){
     const limit=Math.min(selected.length,Math.max(1,Number(state.examCount)||selected.length));
@@ -48,5 +51,5 @@ function startQuiz(pool,options={}){
     isReview: !!state.isReview,
     total: state.quiz.length,
   });
-  render();window.scrollTo(0,0);
+  render();window.scrollTo(0,0);focusWithoutScroll($('#qh0'));
 }

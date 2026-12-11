@@ -9,48 +9,72 @@ function isTypingTarget(el){
   return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || el.isContentEditable;
 }
 
+function shortcutDigit(key){
+  if (/^[1-9]$/.test(key)) return Number(key);
+  const arabic = '٠١٢٣٤٥٦٧٨٩'.indexOf(key);
+  if (arabic > 0) return arabic;
+  const eastern = '۰۱۲۳۴۵۶۷۸۹'.indexOf(key);
+  return eastern > 0 ? eastern : NaN;
+}
+
 document.addEventListener('keydown', e => {
+  /* An open image dialog owns the keyboard (including Escape and Tab). */
+  if (document.querySelector('.lightbox')) return;
   if (state.view !== 'quiz') return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (isTypingTarget(e.target)) return;
 
-  const n = parseInt(e.key, 10);
-  if (state.mode === 'exam'){
-    /* one question per screen: numbers answer, arrows page, Enter submits */
-    const q = state.quiz[state.idx];
-    if (!q || !q.opts) return;
-    if (n >= 1 && n <= q.opts.length){ state.answers[state.idx] = n-1; renderQuiz(); }
-    if (e.key === 'ArrowLeft'){ if(state.idx < state.quiz.length-1){ state.idx++; renderQuiz(); window.scrollTo(0,0); } }
-    if (e.key === 'ArrowRight'){ if(state.idx > 0){ state.idx--; renderQuiz(); window.scrollTo(0,0); } }
-    if (e.key === 'Enter' && state.idx === state.quiz.length-1) finish();
+  const focusedOption = e.target.closest ? e.target.closest('.opt') : null;
+  if (focusedOption && ['ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+    e.preventDefault();
+    const index = +focusedOption.dataset.q, q = state.quiz[index];
+    if (!q || state.mode === 'study' && state.answers[index] !== undefined) return;
+    const current = +focusedOption.dataset.o;
+    const next = e.key === 'Home' ? 0
+      : e.key === 'End' ? q.opts.length - 1
+      : (current + (e.key === 'ArrowDown' ? 1 : -1) + q.opts.length) % q.opts.length;
+    chooseOption(index, next);
     return;
   }
 
-  /* study mode shows every question at once, so the shortcuts act on whichever
+  /* Native controls must keep their native activation. In particular, Enter
+     on a radio-button used to fall through to "reveal answer" below. */
+  if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')
+      && e.target.closest && e.target.closest('button,a,input,select,textarea,summary')) return;
+
+  const n = shortcutDigit(e.key);
+  if (state.mode === 'exam'){
+    /* One question per screen: numbers answer, Up/Down choose, RTL arrows page. */
+    const q = state.quiz[state.idx];
+    if (!q || !q.opts) return;
+    if (n >= 1 && n <= q.opts.length){ e.preventDefault();chooseOption(state.idx, n-1);return; }
+    if (e.key === 'ArrowLeft' && state.idx < state.quiz.length-1){
+      e.preventDefault();goToExamQuestion(state.idx + 1);return;
+    }
+    if (e.key === 'ArrowRight' && state.idx > 0){
+      e.preventDefault();goToExamQuestion(state.idx - 1);return;
+    }
+    if (e.key === 'Enter' && state.idx === state.quiz.length-1){ e.preventDefault();finish(); }
+    return;
+  }
+
+  /* Study mode shows every question at once, so shortcuts act on whichever
      card currently holds focus (or the first unanswered one). */
   const card = e.target.closest ? e.target.closest('.q') : null;
   let index = card ? Number(card.id.replace('q', '')) : -1;
-  if (!(index >= 0) || index >= state.quiz.length){
+  if (!(index >= 0) || index >= state.quiz.length)
     index = state.quiz.findIndex((_, i) => state.answers[i] === undefined);
-  }
   const q = state.quiz[index];
   if (!q || !q.opts) return;
   if (n >= 1 && n <= q.opts.length){
     if (state.answers[index] !== undefined) return;   // locked after answering
-    state.answers[index] = n-1;
-    recordAttempt(q, n-1, state.course);
-    renderQuiz();
-    keepScroll(index);
-    return;
+    e.preventDefault();chooseOption(index, n-1);return;
   }
-  if (e.key === 'Enter'){
-    if (state.answers[index] === undefined){
-      e.preventDefault();
-      state.answers[index] = -1;
-      recordAttempt(q, -1, state.course);
-      renderQuiz();
-      keepScroll(index);
-    }
+  if (e.key === 'Enter' && state.answers[index] === undefined){
+    e.preventDefault();
+    state.answers[index] = -1;
+    recordAttempt(q, -1, state.course);
+    renderQuiz();focusOption(index, q.ans);keepScroll(index);
   }
 });
 
@@ -143,9 +167,21 @@ window.addEventListener('pageshow', syncSupportNudge);
 (function initPWA(){
   const banner = document.getElementById('pwaToast');
   let dismissTimer = null;
+  let toastKind = null;
+  let pendingWorker = null;
+  let updateRequested = false;
+  let reloading = false;
 
-  function toast(message, actionLabel, onAction, sticky){
+  function hideToast(){
     if (!banner) return;
+    if (dismissTimer){ clearTimeout(dismissTimer);dismissTimer = null; }
+    banner.classList.remove('show');
+    banner.innerHTML = '';       // also removes a hidden live region from the a11y tree
+    toastKind = null;
+  }
+  function toast(message, actionLabel, onAction, sticky, kind = 'notice'){
+    if (!banner) return;
+    if (dismissTimer){ clearTimeout(dismissTimer);dismissTimer = null; }
     banner.innerHTML = '';
     const msg = document.createElement('span');
     msg.className = 'pwa-msg';
@@ -156,18 +192,36 @@ window.addEventListener('pageshow', syncSupportNudge);
       btn.className = 'pwa-act';
       btn.type = 'button';
       btn.textContent = actionLabel;
-      btn.onclick = () => { banner.classList.remove('show'); onAction && onAction(); };
+      btn.onclick = () => { hideToast();onAction && onAction(); };
       banner.appendChild(btn);
     }
+    toastKind = kind;
     banner.classList.add('show');
-    if (dismissTimer) clearTimeout(dismissTimer);
-    if (!sticky) dismissTimer = setTimeout(() => banner.classList.remove('show'), 6000);
+    if (!sticky) dismissTimer = setTimeout(hideToast, 6000);
   }
 
-  /* Offline / online indicator */
+  /* A new worker waits for explicit consent; never reload an active quiz just
+     because the first worker installed or another tab updated the app. */
+  function offerUpdate(worker){
+    if (!worker || updateRequested) return;
+    pendingWorker = worker;
+    if (navigator.onLine === false){ paintConnection();return; }
+    toast('فيه نسخة جديدة من الموقع', 'تحديث', () => {
+      updateRequested = true;
+      const next = pendingWorker;
+      pendingWorker = null;
+      toast('جارٍ تثبيت التحديث…', null, null, true, 'progress');
+      next.postMessage('SKIP_WAITING');
+    }, true, 'update');
+  }
+
+  /* Offline / online indicator. An online event must not erase an update
+     prompt that happens to share the same banner element. */
   function paintConnection(){
-    if (navigator.onLine === false) toast('أنت غير متصل — الموقع شغال من النسخة المحفوظة', null, null, true);
-    else if (banner && banner.classList.contains('show')) banner.classList.remove('show');
+    if (navigator.onLine === false)
+      toast('أنت غير متصل — الموقع شغال من النسخة المحفوظة', null, null, true, 'connection');
+    else if (pendingWorker) offerUpdate(pendingWorker);
+    else if (toastKind === 'connection') hideToast();
   }
   window.addEventListener('online', paintConnection);
   window.addEventListener('offline', paintConnection);
@@ -176,13 +230,12 @@ window.addEventListener('pageshow', syncSupportNudge);
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol === 'file:') return;   // SW is not available on file://
 
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!updateRequested || reloading) return;
+    reloading = true;
+    location.reload();
+  });
   navigator.serviceWorker.register('sw.js').then((reg) => {
-    /* A new worker is waiting: offer a one-tap refresh. */
-    function offerUpdate(worker){
-      toast('فيه نسخة جديدة من الموقع', 'تحديث', () => {
-        worker.postMessage('SKIP_WAITING');
-      }, true);
-    }
     if (reg.waiting) offerUpdate(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const fresh = reg.installing;
@@ -191,7 +244,6 @@ window.addEventListener('pageshow', syncSupportNudge);
         if (fresh.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(fresh);
       });
     });
-    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
 
     /* Ask for a periodic update check (once a day is plenty). */
     setInterval(() => reg.update().catch(() => {}), 24 * 60 * 60 * 1000);

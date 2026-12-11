@@ -1,14 +1,14 @@
 /* PWA / offline tests.
  *
- * There is no browser here, so these tests verify the *contract* instead:
+ * These tests need no browser dependency; they verify the *contract*:
  *  - the manifest is valid, installable (192 + 512 + maskable) and relative;
  *  - every manifest icon exists on disk and is a real PNG of the stated size;
  *  - sw.js parses, precaches the shell, and drops old caches on activate;
  *  - index.html links the manifest and registers the worker;
  *  - the offline fallback is a real page, never a blank screen.
  */
-import { it as test, group, assert, eq } from './harness.mjs';
-import { readFileSync, existsSync } from 'node:fs';
+import { it as test, group, assert, eq, trackWindow } from './harness.mjs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import vm from 'node:vm';
@@ -18,9 +18,6 @@ const read = (p) => readFileSync(join(SITE, p), 'utf8');
 const manifest = JSON.parse(read('manifest.json'));
 const sw = read('sw.js');
 const html = read('index.html');
-/* './some/file' entries inside the service-worker SHELL list */
-const RE_SHELL = /'\.\/([^']+)'/g;
-
 /* The worker keeps two precache lists: REQUIRED (install fails without it) and
  * OPTIONAL (best effort). These helpers read either one. */
 const listBlock = (name) => {
@@ -250,9 +247,11 @@ group('PWA·wiring', () => {
 
   test('index.html still runs with no serviceWorker support at all', () => {
     /* Everything hangs off a feature test before register() is reached. */
-    const i = html.indexOf('initPWA');
-    const block = html.slice(i, i + 1500);
-    assert(block.includes("'serviceWorker' in navigator"), 'must feature-test serviceWorker');
+    const i = html.indexOf('(function initPWA');
+    const block = html.slice(i, html.indexOf('\nrender();', i));
+    const guard = block.indexOf("'serviceWorker' in navigator");
+    const register = block.indexOf("navigator.serviceWorker.register('sw.js')");
+    assert(guard > -1 && register > guard, 'feature test must precede register()');
   });
 });
 
@@ -265,7 +264,7 @@ function bootWorker() {
   const listeners = {};
   const cacheStore = new Map();
   const deleted = [];
-  const state = { skipped: false, claimed: false, putDelay: 15, matchDelay: 5, failPut: false, terminated: false, fetchImpl: async (req) => ({ ok: true, status: 200, url: req.url, clone() { return this; } }) };
+  const state = { skipped: false, claimed: false, putDelay: 15, matchDelay: 5, slowSecondOpen: 0, openCalls: 0, failPut: false, terminated: false, fetchImpl: async (req) => ({ ok: true, status: 200, url: req.url, clone() { return this; } }) };
   /* makeResponse(type, status) builds a response with a Content-Type header */
   const makeResponse = (type, status = 200) => ({
     ok: status < 400, status, url: '',
@@ -330,6 +329,10 @@ function bootWorker() {
   /* open(name) hands back the same live Map per cache name */
   const names = new Map();
   ctx.caches.open = async (name) => {
+    state.openCalls++;
+    if (state.openCalls === 2 && state.slowSecondOpen > 0) {
+      await new Promise((resolve) => setTimeout(resolve, state.slowSecondOpen));
+    }
     if (!names.has(name)) { const c = makeCache(); names.set(name, c); cacheStore.set(name, c._map); }
     return names.get(name);
   };
@@ -371,7 +374,14 @@ function bootWorker() {
       },
       respondWith(p) {
         e.__res = p;
-        Promise.resolve(p).catch(() => {}).then(() => { responseSettled = true; settle(); });
+        /* A browser starts consuming the network body as soon as respondWith()
+           receives it. Tests for single-use responses can expose __consume()
+           to model that hand-off and catch late Response.clone() calls. */
+        Promise.resolve(p).catch(() => {}).then((response) => {
+          response?.__consume?.();
+          responseSettled = true;
+          settle();
+        });
       },
     };
     (listeners[type] || []).forEach((fn) => fn(e));
@@ -385,13 +395,15 @@ function bootWorker() {
 }
 
 group('PWA·runtime', () => {
-  test('install precaches the shell and unblocks updates', async () => {
+  test('install precaches the shell and waits for update consent', async () => {
     const w = bootWorker();
     await Promise.all(w.fire('install').waits);
     const [name] = [...w.cacheStore.keys()];
     assert(name && name.startsWith('question-bank-'), 'a versioned cache must be created');
     assert(w.cacheStore.get(name).has('./index.html'), 'index.html must be in the cache');
-    assert(w.state.skipped === true, 'install must call skipWaiting');
+    assert(w.state.skipped === false, 'install must not bypass the update prompt');
+    await Promise.all(w.fire('message', { data:'SKIP_WAITING' }).waits);
+    assert(w.state.skipped === true, 'the update button message must activate the waiting worker');
   });
 
   test('a single missing asset does not abort the install', async () => {
@@ -540,7 +552,9 @@ group('PWA·runtime', () => {
        optional list at one so only the optional step fails. */
     await Promise.all(w.fire('install').waits);
     assert(w.cacheStore.size >= 1, 'the cache must still be created');
-    assert(w.state.skipped, 'and the worker still activates');
+    assert([...w.cacheStore.values()][0].has('./index.html'), 'the required shell must be installed');
+    await Promise.all(w.fire('activate').waits);
+    assert(w.state.claimed, 'and a first-install worker still activates normally');
   });
 
   test('the shell write is awaited before the response is handed back', async () => {
@@ -634,6 +648,37 @@ group('PWA·runtime', () => {
       'the asset must be cached after the registered write settles');
   });
 
+  test('clones a lazy deck response before the page consumes its body', async () => {
+    const w = bootWorker();
+    await Promise.all(w.fire('install').waits);
+    w.state.openCalls = 0;
+    w.state.matchDelay = 0;
+    w.state.putDelay = 0;
+    /* Let the page receive and consume the network response while the second
+       caches.open() (the cache-write path) is still pending. */
+    w.state.slowSecondOpen = 20;
+    let consumed = false;
+    const response = w.makeResponse('text/javascript', 200);
+    response.body = 'DECK';
+    response.__consume = () => { consumed = true; };
+    response.clone = () => {
+      if (consumed) throw new TypeError('Response body is already used');
+      const copy = w.makeResponse('text/javascript', 200);
+      copy.body = 'DECK COPY';
+      return copy;
+    };
+    w.state.fetchImpl = async () => response;
+    const req = {
+      method: 'GET', mode: 'same-origin', destination: 'script',
+      url: 'https://example.com/src/practical/db.deck.js',
+    };
+    const fired = w.fire('fetch', { request: req });
+    eq((await fired.e.__res).body, 'DECK', 'the reader still receives the network deck');
+    await Promise.all(fired.waits);
+    const stored = [...w.cacheStore.values()].find((m) => m.has(req.url))?.get(req.url);
+    eq(stored?.body, 'DECK COPY', 'the lazy deck must be available from Cache Storage offline');
+  });
+
   test('a failing asset write does not reject the event', async () => {
     const w = bootWorker();
     await Promise.all(w.fire('install').waits);
@@ -715,9 +760,24 @@ group('PWA·runtime', () => {
 
 /* ------------------------------------------------------------------ */
 group('PWA·connection', () => {
-  const bootDom = async () => {
+  const bootDom = async ({ waitingWorker = false } = {}) => {
     const { JSDOM } = await import('jsdom');
-    const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.com/' });
+    const dom = new JSDOM(html, {
+      runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.com/',
+      beforeParse(window){
+        window.localStorage.setItem('qb.specialty', JSON.stringify('mis'));
+        window.scrollTo = () => {};
+        if (waitingWorker){
+          const worker = { messages:[], postMessage(message){ this.messages.push(message); } };
+          const registration = { waiting:worker, installing:null, addEventListener(){}, update:async()=>{} };
+          Object.defineProperty(window.navigator, 'serviceWorker', {configurable:true, value:{
+            controller:{}, addEventListener(){}, register:async()=>registration,
+          }});
+          window.__waitingWorker = worker;
+        }
+      },
+    });
+    trackWindow(dom.window);
     await new Promise((r) => setTimeout(r, 250));
     return dom;
   };
@@ -733,7 +793,7 @@ group('PWA·connection', () => {
     assert(toast.classList.contains('show'), 'offline banner must appear');
     assert(/[\u0600-\u06FF]/.test(toast.textContent), 'offline banner must be Arabic');
     /* The banner is an overlay: the app underneath keeps working. */
-    assert(window.document.querySelectorAll('[data-course]').length === 8, 'courses must still render offline');
+    assert(window.document.querySelectorAll('[data-course]').length === 6, 'the selected MIS catalogue must still render offline');
     dom.window.close();
   });
 
@@ -749,6 +809,26 @@ group('PWA·connection', () => {
     window.dispatchEvent(new window.Event('online'));
     await new Promise((r) => setTimeout(r, 50));
     assert(!toast.classList.contains('show'), 'banner must hide when back online');
+    dom.window.close();
+  });
+
+  test('connection events preserve the update prompt until the user accepts it', async () => {
+    const dom = await bootDom({ waitingWorker:true });
+    const { window } = dom, toast = window.document.getElementById('pwaToast');
+    assert(toast.classList.contains('show') && toast.textContent.includes('نسخة جديدة'),
+      'waiting worker did not offer an update');
+    window.dispatchEvent(new window.Event('online'));
+    assert(toast.classList.contains('show') && toast.textContent.includes('نسخة جديدة'),
+      'online event erased an unrelated update prompt');
+    Object.defineProperty(window.navigator, 'onLine', {value:false, configurable:true});
+    window.dispatchEvent(new window.Event('offline'));
+    assert(toast.textContent.includes('غير متصل'), 'offline status should take priority temporarily');
+    Object.defineProperty(window.navigator, 'onLine', {value:true, configurable:true});
+    window.dispatchEvent(new window.Event('online'));
+    assert(toast.textContent.includes('نسخة جديدة'), 'pending update was forgotten after reconnecting');
+    toast.querySelector('.pwa-act').click();
+    eq(window.__waitingWorker.messages, ['SKIP_WAITING'], 'update click did not wake the worker');
+    assert(toast.textContent.includes('جارٍ'), 'update progress was not communicated');
     dom.window.close();
   });
 
@@ -869,7 +949,7 @@ group('PWA·connection', () => {
   test('the app boots when serviceWorker is unavailable (older browsers, file://)', async () => {
     const dom = await bootDom();
     assert(!('serviceWorker' in dom.window.navigator), 'jsdom has no serviceWorker: that is the scenario');
-    assert(dom.window.document.querySelectorAll('[data-course]').length === 8, 'the app must still boot');
+    assert(dom.window.document.querySelectorAll('[data-course]').length === 6, 'the selected MIS catalogue must still boot');
     dom.window.close();
   });
 });
@@ -897,9 +977,11 @@ group('PWA·payload', () => {
   });
 
   test('the complete offline download stays under 1 MB', () => {
-    const shellBlock = sw.slice(sw.indexOf('const SHELL = ['), sw.indexOf('];', sw.indexOf('const SHELL = [')));
-    /* './' and './index.html' are the same file: count it once. */
-    const files = new Set([...shellBlock.matchAll(RE_SHELL).map((m) => m[1])]);
+    /* './' and './index.html' are the same file: count it once, and read the
+       real REQUIRED + OPTIONAL lists instead of a vacuous legacy SHELL slice. */
+    const files = new Set(ALL_LISTED()
+      .map((entry) => entry.replace(/^\.\//, ''))
+      .filter(Boolean));
     files.add('index.html');
     let total = 0;
     const parts = [];
@@ -913,5 +995,28 @@ group('PWA·payload', () => {
     const shell = ['index.html', ...manifest.icons.map((i) => i.src)];
     const total = shell.reduce((sum, f) => sum + readFileSync(join(SITE, f)).length, 0);
     assert(total < 900 * 1024, `precached shell is ${(total / 1024).toFixed(0)} KB — too heavy for a phone install`);
+  });
+
+  test('practical decks and captures stay lazy with a separate download budget', () => {
+    const precached = ALL_LISTED();
+    let lazyTotal = 0;
+    for (const id of ['db', 'prog']) {
+      const path = `src/practical/${id}.deck.js`;
+      assert(!precached.includes(`./${path}`), `${path} must not inflate the initial PWA install`);
+      const script = readFileSync(join(SITE, path));
+      assert(script.length < 96 * 1024, `${path} is unexpectedly large`);
+      assert(script.toString('utf8').includes('window.__registerPracticalDeck('), `${path} is not a lazy payload`);
+      lazyTotal += script.length;
+    }
+    const captures = readdirSync(join(SITE, 'src/practical/assets')).filter((name) => name.endsWith('.webp'));
+    eq(captures.length, 42, 'all original lab captures must be present as local WebP files');
+    const captureBytes = captures.reduce((sum, name) =>
+      sum + readFileSync(join(SITE, 'src/practical/assets', name)).length, 0);
+    assert(captureBytes < 2 * 1024 * 1024, `lab captures grew to ${(captureBytes / 1024).toFixed(0)} KB`);
+    lazyTotal += captureBytes;
+    const shellBytes = readFileSync(join(SITE, 'index.html')).length +
+      manifest.icons.reduce((sum, icon) => sum + readFileSync(join(SITE, icon.src)).length, 0);
+    assert(shellBytes + lazyTotal < 3 * 1024 * 1024,
+      `shell + both complete practical decks must stay under 3 MB (got ${((shellBytes + lazyTotal) / 1024).toFixed(0)} KB)`);
   });
 });

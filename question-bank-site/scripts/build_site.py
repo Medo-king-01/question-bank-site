@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Build the single-file GitHub Pages site from modular source files.
+"""Build the static GitHub Pages site from modular source files.
 
 Usage (unchanged):
     python3 scripts/build_site.py
 
-The site is intentionally shipped as one self-contained HTML file. Source CSS
-and ordered classic-script fragments are bundled here; no browser loader,
-backend, npm build tool, or external asset request is introduced.
+The question-bank shell is one self-contained HTML file. Practical deck
+metadata is embedded too, while each deck's slides and lab captures remain
+same-origin lazy assets. No browser framework, backend, npm build tool, or
+third-party runtime request is introduced.
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ STYLE_SOURCES = (
     "styles/home.css",
     "styles/study.css",
     "styles/insights.css",
+    "styles/practical.css",
     "styles/shell.css",
     "styles/responsive.css",
 )
@@ -39,6 +41,7 @@ SCRIPT_SOURCES = (
     "js/20-question-services.js",
     "js/30-session-state.js",
     "js/40-navigation-catalog.js",
+    "js/45-practical.js",
     "js/50-quiz-engine.js",
     "js/60-analytics-ui.js",
     "js/70-question-results.js",
@@ -47,6 +50,12 @@ SCRIPT_SOURCES = (
 FIGURE_KEYS = ("1", "2", "3", "db1")
 FONT_SOURCES = ("fonts/cairo-arabic.woff2", "fonts/cairo-latin.woff2")
 GRID_SOURCE = "patterns/vignette-grid.svg"
+# Heavy lab captures are deliberately lazy-loaded instead of inflating the
+# installable shell. The JSON is canonical; build emits one classic script per
+# deck inside src/, which GitHub Pages already publishes and the SW caches on use.
+PRACTICAL_SOURCES = ("practical/db.json", "practical/prog.json")
+PRACTICAL_KINDS = {"", "cover", "photo", "diagram", "end"}
+PRACTICAL_DEMOS = {None, "table", "sql", "welcome", "calc", "grade", "profile"}
 
 
 class BuildError(Exception):
@@ -137,6 +146,126 @@ def validate_data(data: Any) -> int:
     return question_count
 
 
+def load_practical_decks(course_ids: set[str]) -> tuple[list[dict[str, Any]], list[tuple[Path, str]], list[Path]]:
+    """Validate practical decks and prepare lazy scripts + lightweight metadata.
+
+    Only deck metadata enters index.html. Slides and WebP lab captures stay in
+    same-origin files under src/practical/, loaded when a student opens a deck.
+    """
+    manifest: list[dict[str, Any]] = []
+    scripts: list[tuple[Path, str]] = []
+    capture_paths: list[Path] = []
+    deck_ids: set[str] = set()
+    assets_root = (SRC / "practical" / "assets").resolve()
+
+    for relative in PRACTICAL_SOURCES:
+        deck = read_json(SRC / relative)
+        where = f"src/{relative}"
+        if not isinstance(deck, dict):
+            raise BuildError(f"{where} must contain a deck object")
+        deck_id = deck.get("id")
+        course_id = deck.get("courseId")
+        if not isinstance(deck_id, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", deck_id):
+            raise BuildError(f"{where}.id must be a stable lowercase identifier")
+        if deck_id in deck_ids:
+            raise BuildError(f"duplicate practical deck id: {deck_id}")
+        deck_ids.add(deck_id)
+        if course_id not in course_ids:
+            raise BuildError(f"{where}.courseId does not match a course: {course_id}")
+        for key in ("title", "deckLabel", "subtitle", "description", "duration", "software", "badge", "artCode", "artTitle", "department"):
+            if not isinstance(deck.get(key), str) or not deck[key].strip():
+                raise BuildError(f"{where}.{key} must be a non-empty string")
+        topics = deck.get("topics")
+        if not isinstance(topics, list) or not topics or any(not isinstance(t, str) or not t.strip() for t in topics):
+            raise BuildError(f"{where}.topics must be a non-empty string list")
+        slides = deck.get("slides")
+        if not isinstance(slides, list) or not slides:
+            raise BuildError(f"{where}.slides must be a non-empty list")
+
+        photo_count = quiz_count = demo_count = 0
+        for index, slide in enumerate(slides):
+            sw = f"{where}.slides[{index}]"
+            if not isinstance(slide, dict):
+                raise BuildError(f"{sw} must be an object")
+            for key in ("title", "desc", "notes", "source"):
+                if not isinstance(slide.get(key), str) or not slide[key].strip():
+                    raise BuildError(f"{sw}.{key} must be a non-empty string")
+            kind = slide.get("kind", "")
+            if kind not in PRACTICAL_KINDS:
+                raise BuildError(f"{sw}.kind is unsupported: {kind}")
+            demo = slide.get("demo")
+            if demo not in PRACTICAL_DEMOS:
+                raise BuildError(f"{sw}.demo is unsupported: {demo}")
+            if demo:
+                demo_count += 1
+            cards = slide.get("cards")
+            if not isinstance(cards, list):
+                raise BuildError(f"{sw}.cards must be a list")
+            for card in cards:
+                if (not isinstance(card, list) or len(card) != 2
+                        or any(not isinstance(part, str) or not part.strip() for part in card)):
+                    raise BuildError(f"{sw}.cards entries must be [title, body] string pairs")
+            code = slide.get("code")
+            if code is not None and (not isinstance(code, str) or not code.strip()):
+                raise BuildError(f"{sw}.code must be null or non-empty text")
+            quiz = slide.get("quiz")
+            if quiz is not None:
+                if not isinstance(quiz, dict) or not isinstance(quiz.get("question"), str):
+                    raise BuildError(f"{sw}.quiz must include a question")
+                options = quiz.get("options")
+                correct = quiz.get("correct")
+                if not isinstance(options, list) or len(options) < 2 or any(not isinstance(o, str) or not o.strip() for o in options):
+                    raise BuildError(f"{sw}.quiz.options must contain at least two choices")
+                if isinstance(correct, bool) or not isinstance(correct, int) or not 0 <= correct < len(options):
+                    raise BuildError(f"{sw}.quiz.correct is outside options")
+                if not isinstance(quiz.get("explain"), str) or not quiz["explain"].strip():
+                    raise BuildError(f"{sw}.quiz.explain must be non-empty")
+                quiz_count += 1
+            photos = slide.get("photos") or []
+            if kind == "photo" and not photos:
+                raise BuildError(f"{sw} is a photo slide without photos")
+            if photos:
+                steps = slide.get("photoSteps")
+                if not isinstance(steps, list) or not steps or any(not isinstance(s, str) or not s.strip() for s in steps):
+                    raise BuildError(f"{sw}.photoSteps must be a non-empty string list")
+            for photo in photos:
+                if not isinstance(photo, dict) or not isinstance(photo.get("label"), str) or not photo["label"].strip():
+                    raise BuildError(f"{sw} has a photo without a label")
+                src = photo.get("src")
+                if not isinstance(src, str) or not src.startswith("src/practical/assets/") or not src.endswith(".webp"):
+                    raise BuildError(f"{sw} photo src must be a local practical WebP")
+                capture = (ROOT / src).resolve()
+                if assets_root not in capture.parents:
+                    raise BuildError(f"{sw} photo path escapes the practical assets folder")
+                try:
+                    payload = capture.read_bytes()
+                except OSError as exc:
+                    raise BuildError(f"missing practical capture: {src}") from exc
+                if len(payload) < 16 or payload[:4] != b"RIFF" or payload[8:12] != b"WEBP":
+                    raise BuildError(f"invalid WebP practical capture: {src}")
+                if any(isinstance(photo.get(k), bool) or not isinstance(photo.get(k), int) or photo[k] <= 0 for k in ("width", "height")):
+                    raise BuildError(f"{sw} photo dimensions must be positive integers")
+                capture_paths.append(capture)
+                photo_count += 1
+
+        script_relative = f"src/practical/{deck_id}.deck.js"
+        script_path = SRC / "practical" / f"{deck_id}.deck.js"
+        script = ("/* Generated by scripts/build_site.py from "
+                  f"src/practical/{deck_id}.json; edit the JSON instead. */\n"
+                  f"window.__registerPracticalDeck({script_json(deck)});\n")
+        scripts.append((script_path, script))
+        metadata = {key: value for key, value in deck.items() if key != "slides"}
+        metadata.update({
+            "script": script_relative,
+            "slideCount": len(slides),
+            "photoCount": photo_count,
+            "quizCount": quiz_count,
+            "demoCount": demo_count,
+        })
+        manifest.append(metadata)
+    return manifest, scripts, capture_paths
+
+
 def build_figures() -> dict[str, str]:
     figures = {}
     for key in FIGURE_KEYS:
@@ -202,9 +331,23 @@ def atomic_write(path: Path, content: str) -> None:
         raise BuildError(f"could not write {path.relative_to(ROOT)}: {exc}") from exc
 
 
+def compute_build_id(html: str, sw_template: str,
+                     practical_scripts: list[tuple[Path, str]],
+                     practical_captures: list[Path]) -> str:
+    """Version every cached byte, including payloads absent from the shell."""
+    fingerprint = hashlib.sha256(html.encode("utf-8"))
+    fingerprint.update(sw_template.encode("utf-8"))
+    for _, deck_script in practical_scripts:
+        fingerprint.update(deck_script.encode("utf-8"))
+    for capture in practical_captures:
+        fingerprint.update(capture.read_bytes())
+    return fingerprint.hexdigest()[:12]
+
+
 def main() -> int:
     data = read_json(SRC / "data.json")
     question_count = validate_data(data)
+    practical_manifest, practical_scripts, practical_captures = load_practical_decks({c["id"] for c in data})
     manifest = read_json(PWA / "manifest.json")
     if not isinstance(manifest, dict) or not isinstance(manifest.get("icons"), list):
         raise BuildError("src/pwa/manifest.json must be an object with an icons list")
@@ -224,23 +367,30 @@ def main() -> int:
     figures = build_figures()
     js = replace_once(js, "__DATA__", script_json(data))
     js = replace_once(js, "__FIGS__", script_json(figures))
+    js = replace_once(js, "__PRACTICAL_MANIFEST__", script_json(practical_manifest))
     html = replace_once(template, "__CSS_BUNDLE__", css)
     html = replace_once(html, "__JS_BUNDLE__", js)
-    if "__CSS_BUNDLE__" in html or "__JS_BUNDLE__" in html or "__DATA__" in html or "__FIGS__" in html:
+    if any(marker in html for marker in ("__CSS_BUNDLE__", "__JS_BUNDLE__", "__DATA__", "__FIGS__", "__PRACTICAL_MANIFEST__")):
         raise BuildError("unexpanded build placeholder remains in generated HTML")
 
     sw_template = read_text(PWA / "sw.js")
     if sw_template.count("__BUILD_ID__") != 1:
         raise BuildError("src/pwa/sw.js must contain exactly one __BUILD_ID__ placeholder")
-    build_id = hashlib.sha256(html.encode("utf-8")).hexdigest()[:12]
+    # Roll the runtime cache when the worker itself, a lazy deck, or a capture
+    # changes too, even if the lightweight shell HTML stayed byte-identical.
+    build_id = compute_build_id(html, sw_template, practical_scripts, practical_captures)
     sw = sw_template.replace("__BUILD_ID__", build_id, 1)
     manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
 
     # Validate and assemble everything before replacing any generated artifact.
     atomic_write(ROOT / "index.html", html)
+    for script_path, deck_script in practical_scripts:
+        atomic_write(script_path, deck_script)
     atomic_write(ROOT / "manifest.json", manifest_text)
     atomic_write(ROOT / "sw.js", sw)
-    print(f"wrote {ROOT / 'index.html'} ({len(html) / 1024:.0f} KB) — {len(data)} courses, {question_count} questions")
+    practical_slides = sum(deck["slideCount"] for deck in practical_manifest)
+    print(f"wrote {ROOT / 'index.html'} ({len(html.encode('utf-8')) / 1024:.0f} KB) — {len(data)} courses, {question_count} questions")
+    print(f"prepared {len(practical_scripts)} lazy practical decks ({practical_slides} slides, {len(practical_captures)} captures)")
     print(f"copied manifest.json + sw.js (build id {build_id})")
     return 0
 

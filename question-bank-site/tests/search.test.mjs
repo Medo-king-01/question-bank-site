@@ -65,22 +65,20 @@ group('SEARCH · scope is one course only', () => {
   it('switching course changes the scope', () => {
     const { document, window } = boot();
     openCourse(document, window, 'db');
-    type(document, window, 'مفتاح');
+    type(document, window, 'ال');
     const dbHits = resultIds(document);
 
-    // Start a search in db, then jump to another course. The query must be
-    // cleared by openCourse() itself -- the test calls openCourse() directly
-    // rather than clicking home, so goHome() cannot clear it for us.
+    // Start a search in db, then jump to the other populated course. The query
+    // must be cleared by openCourse() itself (without goHome() helping).
     const before = ev(window, 'state.searchQuery');
     assert(before, 'baseline query was not set');
-    ev(window, 'openCourse("ethics")');
-    // The query is cleared when the course changes, and a fresh search must
-    // only look at the new course.
+    ev(window, 'openCourse("prog")');
     eq(ev(window, 'state.searchQuery'), '', 'query leaked into the next course');
-    type(document, window, 'مفتاح');
-    const ethicsIds = new Set(idsOfCourse(window, 'ethics'));
+    type(document, window, 'ال');
+    const progIds = new Set(idsOfCourse(window, 'prog'));
     const shown = resultIds(document);
-    eq(shown.filter((id) => !ethicsIds.has(id)), [], 'results crossed into the previous course');
+    assert(shown.length > 0, 'new-course search returned nothing');
+    eq(shown.filter((id) => !progIds.has(id)), [], 'results crossed into the previous course');
     assert(dbHits.length > 0, 'baseline search returned nothing in db');
   });
 
@@ -321,15 +319,27 @@ group('SEARCH · performance', () => {
 
   it('scans only the current course, not the whole bank', () => {
     const { window } = boot();
-    const ratio = ev(window, `
+    /* A wall-time ratio was flaky under JIT/GC and became meaningless when six
+       catalogue courses were intentionally empty. Tripwire getters prove the
+       algorithmic scope directly: touching any other bank fails the test. */
+    const out = ev(window, `
       (() => {
-        const time = (fn) => { const t0 = performance.now(); for (let i=0;i<100;i++) fn(); return performance.now()-t0; };
         const db = DATA.find(c => c.id === 'db');
-        const one = time(() => searchCourse(db, 'ال'));
-        const all = time(() => DATA.forEach(c => searchCourse(c, 'ال')));
-        return all / one;
+        const saved = new Map();
+        let scans = 0;
+        for (const course of DATA){
+          const descriptor = Object.getOwnPropertyDescriptor(course, 'sections');
+          saved.set(course, descriptor);
+          const sections = descriptor.value;
+          Object.defineProperty(course, 'sections', {configurable:true, get(){
+            if (course !== db) throw new Error('out-of-scope bank read: ' + course.id);
+            scans++;return sections;
+          }});
+        }
+        try { return {hits:searchCourse(db, 'ال').length, scans}; }
+        finally { for (const [course, descriptor] of saved) Object.defineProperty(course, 'sections', descriptor); }
       })()
     `);
-    assert(ratio > 2, `single-course search was not meaningfully cheaper (ratio ${ratio.toFixed(1)})`);
+    assert(out.hits > 0 && out.scans > 0, 'current course was not searched');
   });
 });

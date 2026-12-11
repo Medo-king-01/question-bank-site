@@ -11,7 +11,7 @@ from pathlib import Path
 path = Path("src/styles/tokens.css")
 src = path.read_text(encoding="utf-8")
 
-GOOD = "  --ok:var(--color-6); --ok-soft:#2c2928; --ok-ink:var(--color-3);"
+GOOD = "  --ok:#69D48C; --ok-soft:#263B2D; --ok-ink:var(--color-3);"
 BAD = "  --ok:var(--color-4); --ok-soft:#2c2928; --ok-ink:var(--color-4);"
 
 if GOOD not in src:

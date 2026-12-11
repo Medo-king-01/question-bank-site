@@ -22,7 +22,7 @@ function renderAnalytics(){
     <header class="an-page-head">
       <button class="icon-btn ghost" id="anBack">→ الرئيسية</button>
       <p class="an-kicker">متابعة التقدم</p>
-      <h1>تحليلات الأداء</h1>
+      <h1 tabindex="-1">تحليلات الأداء</h1>
       <p class="an-page-desc">
         ${hasData
           ? (st.total
@@ -34,9 +34,10 @@ function renderAnalytics(){
       </p>
     </header>`;
 
-  const tabs = `<div class="tabs" role="tablist" aria-label="أقسام التحليلات">${
-    AN_TABS.map(t => `<button role="tab" aria-selected="${t.id === active}" data-antab="${t.id}"
-      class="${t.id === active ? 'sel' : ''}">${t.label}</button>`).join('')}</div>`;
+  const tabs = hasData ? `<div class="tabs" role="tablist" aria-label="أقسام التحليلات">${
+    AN_TABS.map(t => `<button type="button" role="tab" id="anTab-${t.id}" aria-controls="anBody"
+      aria-selected="${t.id === active}" tabindex="${t.id === active ? '0' : '-1'}" data-antab="${t.id}"
+      class="${t.id === active ? 'sel' : ''}">${t.label}</button>`).join('')}</div>` : '';
 
   if (!hasData) {
     app.innerHTML = `${header}${tabs}
@@ -60,15 +61,31 @@ function renderAnalytics(){
   else if (active === 'weak') body = analyticsWeak(st);
   else body = analyticsSessions(st);
 
-  app.innerHTML = `${header}${tabs}<div id="anBody">${body}</div>`;
+  app.innerHTML = `${header}${tabs}<div id="anBody" role="tabpanel" aria-labelledby="anTab-${active}" tabindex="0">${body}</div>`;
   $('#anBack').onclick = goHome;
   wireAnTabs();
   wireAnActions();
 }
 
 function wireAnTabs(){
-  document.querySelectorAll('[data-antab]').forEach(b => {
-    b.onclick = () => { state.anTab = b.dataset.antab; renderAnalytics(); window.scrollTo(0,0); };
+  const buttons = [...document.querySelectorAll('[data-antab]')];
+  const activate = button => {
+    state.anTab = button.dataset.antab;
+    renderAnalytics();window.scrollTo(0,0);
+    focusWithoutScroll($(`[data-antab="${state.anTab}"]`));
+  };
+  buttons.forEach((b, index) => {
+    b.onclick = () => activate(b);
+    b.onkeydown = event => {
+      let next = null;
+      /* Visual order is RTL: Left advances through the strip, Right goes back. */
+      if (event.key === 'ArrowLeft') next = (index + 1) % buttons.length;
+      else if (event.key === 'ArrowRight') next = (index - 1 + buttons.length) % buttons.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = buttons.length - 1;
+      if (next === null) return;
+      event.preventDefault();activate(buttons[next]);
+    };
   });
 }
 function wireAnActions(){
@@ -82,7 +99,7 @@ function wireAnActions(){
       sec.items.forEach(it => pool.push({...it, sec: sec.title, secType: sec.type}));
     }));
     if (!pool.length) return;
-    state.isReview = false;
+    state.mode = 'study'; state.isReview = false; state.originCourseId = null;
     state.course = {id:'__weak', title:'نقاط الضعف', color:'var(--accent)', sections:[]};
     startQuiz(pool, {label:'نقاط الضعف'});
   };
@@ -90,8 +107,8 @@ function wireAnActions(){
   if (unpractised) unpractised.onclick = () => {
     const pool = unansweredQuestions().slice(0, 100);
     if (!pool.length) return;
+    state.mode = 'study'; state.isReview = false; state.originCourseId = null;
     state.course = {id:'__new', title:'أسئلة جديدة', color:'var(--accent)', sections:[]};
-    state.isReview = false;
     startQuiz(pool, {label:'أسئلة جديدة'});
   };
 }
@@ -132,13 +149,15 @@ function analyticsOverview(st){
 
     <div class="an-panel">
       <h3>توزيع الإجابات</h3>
-      <p class="hint">كل محاولة مسجّلة، بما فيها الأسئلة التي أظهرت إجابتها بدون حل.</p>
+      <p class="hint">كل محاولة مسجّلة، بما فيها كشف الإجابة والأسئلة المتروكة بلا إجابة في الامتحان.</p>
       <div class="an-bar"><span class="lbl">صحيحة</span><span class="val">${st.correct}</span>
-        <div class="track"><i style="width:${Math.round(st.correct/st.total*100)}%;background:var(--ok)"></i></div></div>
+        <div class="track"><i style="width:${Math.round(st.correct/Math.max(1,st.total)*100)}%;background:var(--ok)"></i></div></div>
       <div class="an-bar"><span class="lbl">خاطئة</span><span class="val">${st.wrong}</span>
-        <div class="track"><i style="width:${Math.round(st.wrong/st.total*100)}%;background:var(--bad)"></i></div></div>
+        <div class="track"><i style="width:${Math.round(st.wrong/Math.max(1,st.total)*100)}%;background:var(--bad)"></i></div></div>
       <div class="an-bar"><span class="lbl">تم إظهار الإجابة</span><span class="val">${st.revealed}</span>
-        <div class="track"><i style="width:${Math.round(st.revealed/st.total*100)}%;background:var(--warn)"></i></div></div>
+        <div class="track"><i style="width:${Math.round(st.revealed/Math.max(1,st.total)*100)}%;background:var(--warn)"></i></div></div>
+      <div class="an-bar"><span class="lbl">بدون إجابة في الامتحان</span><span class="val">${st.skipped}</span>
+        <div class="track"><i style="width:${Math.round(st.skipped/Math.max(1,st.total)*100)}%;background:var(--ink-soft)"></i></div></div>
     </div>
 
     ${unansweredCountPanel()}
@@ -210,12 +229,12 @@ function masteryPanel(){
     </div>`;
   }).join('');
 
-  const upcoming = Object.values(loadMastery().items)
-    .filter(r => (r.due || 0) > now && ITEMS[r.id])
-    .sort((a, b) => a.due - b.due)
+  const upcoming = Object.entries(loadMastery().items)
+    .filter(([id, r]) => (r.due || 0) > now && ITEMS[id])
+    .sort((a, b) => a[1].due - b[1].due)
     .slice(0, 5)
-    .map(r => {
-      const it = ITEMS[r.id];
+    .map(([id, r]) => {
+      const it = ITEMS[id];
       const days = daysUntil(r.due, now);
       return `<div class="sess">
         <div class="t"><b>${esc(it.courseTitle)}</b> <span>${esc(it.sectionTitle)} · المستوى ${r.level} من ${MASTERY_MAX_LEVEL}</span></div>
@@ -241,7 +260,7 @@ function analyticsWeak(st){
     .filter(x => x.total >= 3).sort((a, b) => b.accuracy - a.accuracy).slice(0, 5);
 
   if (!weak.length && !hard.length) {
-    return '<div class="an-panel"><div class="an-empty">محتاج تحل أسئلة أكتر عشان نحدد نقاط ضعفك بدقة.<br>الحد الأدنى 3 محاولات في القسم.</div></div>';
+    return `<div class="an-panel"><div class="an-empty">محتاج تحل أسئلة أكتر عشان نحدد نقاط ضعفك بدقة.<br>الحد الأدنى 3 محاولات في القسم.</div></div>${masteryPanel()}`;
   }
 
   return `
@@ -269,11 +288,13 @@ function analyticsWeak(st){
     ${masteryPanel()}
 
     ${hard.length ? `<div class="an-panel">
-      <h3>أسئلة أخطأت فيها أكثر</h3>
-      <p class="hint">مرتّبة بعدد الأخطاء، مع السؤال كاملًا للمراجعة.</p>
+      <h3>أسئلة تحتاج مراجعة</h3>
+      <p class="hint">مرتّبة بعدد الأخطاء وكشف الإجابة وتركها بلا إجابة.</p>
       ${hard.map(r => `<div class="hard-q">
         <div class="hq">${esc(r.item.q)}</div>
         <div class="hm"><span>✕ ${r.wrong} خطأ</span><span>✓ ${r.correct} صحيح</span>
+          ${r.revealed ? `<span>كشف الإجابة ${r.revealed}</span>` : ''}
+          ${r.skipped ? `<span>بدون إجابة ${r.skipped}</span>` : ''}
           <span>${esc(r.item.courseTitle)}</span></div>
       </div>`).join('')}
     </div>` : ''}`;
@@ -294,11 +315,13 @@ function analyticsSessions(st){
     const time = when.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
     const pct = s2.pct !== undefined ? s2.pct : (s2.total ? Math.round(s2.correct / s2.total * 100) : 0);
     const color = pct >= 70 ? 'var(--ok)' : pct >= 50 ? 'var(--warn)' : 'var(--bad)';
-    const badge = s2.finished ? '' : ' · لم تُكمل';
+    const badge = s2.finished
+      ? (s2.mode === 'exam' && s2.skipped ? ` · ${s2.skipped} بدون إجابة` : '')
+      : ' · لم تُكمل';
     return `<div class="sess">
       <div class="t"><b>${esc(s2.courseTitle || '—')}${s2.isReview ? ' (مراجعة)' : ''}</b>
         <span>${date} · ${time} · ${s2.mode === 'exam' ? 'امتحان' : 'تدريب'}${badge}${s2.timedOut ? ' · انتهى الوقت' : ''}</span></div>
-      <div class="p" style="color:${s2.finished ? color : 'var(--ink-soft)'}">${s2.finished ? pct + '%' : s2.answered + '/' + s2.total}</div>
+      <div class="p" style="color:${s2.finished ? color : 'var(--ink-soft)'}">${s2.finished ? pct + '%' : `<bdi dir="ltr">${s2.answered}/${s2.total}</bdi>`}</div>
     </div>`;
   }).join('');
 

@@ -4,7 +4,7 @@
  */
 import {
   group, it, assert, eq, includes,
-  boot, ev, clickCourse, startQuizByClick, setMode,
+  boot, ev, clickCourseSection, startQuizByClick, setMode,
 } from './harness.mjs';
 
 function key(doc, k, target = doc.body) {
@@ -17,7 +17,7 @@ function key(doc, k, target = doc.body) {
 group('A11Y · semantics', () => {
   it('every option is a radio with aria-checked', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const opts = [...document.querySelectorAll('.opt')];
     assert(opts.length > 0, 'no options rendered');
@@ -28,8 +28,8 @@ group('A11Y · semantics', () => {
   });
 
   it('options live inside a radiogroup tied to the question text', () => {
-    const { document } = boot();
-    clickCourse(document, 'acct');
+    const { document, window } = boot();
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const group0 = document.querySelector('.opts[role="radiogroup"]');
     assert(group0, 'no radiogroup');
@@ -39,8 +39,8 @@ group('A11Y · semantics', () => {
   });
 
   it('marks the chosen option as checked', () => {
-    const { document } = boot();
-    clickCourse(document, 'acct');
+    const { document, window } = boot();
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const first = [...document.querySelectorAll('.opt')].find((b) => b.dataset.q === '0');
     first.dispatchEvent(new document.defaultView.MouseEvent('click', { bubbles: true }));
@@ -49,8 +49,8 @@ group('A11Y · semantics', () => {
   });
 
   it('feedback is announced through a polite live region', () => {
-    const { document } = boot();
-    clickCourse(document, 'acct');
+    const { document, window } = boot();
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const first = [...document.querySelectorAll('.opt')].find((b) => b.dataset.q === '0');
     first.dispatchEvent(new document.defaultView.MouseEvent('click', { bubbles: true }));
@@ -69,6 +69,13 @@ group('A11Y · semantics', () => {
     });
   });
 
+  it('keeps the WhatsApp visible label intact for voice control', () => {
+    const { document } = boot();
+    const link = document.querySelector('#waBtn');
+    eq(link.getAttribute('aria-label'), null, 'short aria-label hides visible text from voice control');
+    includes(link.textContent.replace(/\s+/g, ' '), 'واتساب 0127 739 8832');
+  });
+
   it('exposes a visible focus style somewhere in the sheet', () => {
     const { document } = boot();
     const css = [...document.querySelectorAll('style')].map((s) => s.textContent).join('');
@@ -80,7 +87,7 @@ group('A11Y · semantics', () => {
 group('KEYBOARD · shortcuts', () => {
   it('exam mode: number keys answer the current question', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     setMode(document, 'exam');
     startQuizByClick(document);
     key(document, '2');
@@ -89,7 +96,7 @@ group('KEYBOARD · shortcuts', () => {
 
   it('exam mode: arrow keys move between questions', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     setMode(document, 'exam');
     startQuizByClick(document);
     key(document, 'ArrowLeft');
@@ -100,7 +107,7 @@ group('KEYBOARD · shortcuts', () => {
 
   it('study mode: number keys answer the first unanswered question', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     key(document, '3');
     eq(ev(window, 'state.answers[0]'), 2, 'study shortcut did not answer');
@@ -108,7 +115,7 @@ group('KEYBOARD · shortcuts', () => {
 
   it('study mode: shortcuts do not overwrite a locked answer', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     key(document, '3');
     key(document, '1');
@@ -117,7 +124,7 @@ group('KEYBOARD · shortcuts', () => {
 
   it('study shortcuts target the focused card', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const card = document.querySelector('#q2');
     assert(card, 'card #q2 missing');
@@ -128,7 +135,7 @@ group('KEYBOARD · shortcuts', () => {
 
   it('ignores shortcuts while typing in the timer field', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     setMode(document, 'exam');
     startQuizByClick(document);
     const input = document.createElement('input');
@@ -139,7 +146,7 @@ group('KEYBOARD · shortcuts', () => {
 
   it('ignores shortcuts when a modifier is held', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     setMode(document, 'exam');
     startQuizByClick(document);
     const e = new window.KeyboardEvent('keydown', { key: '2', ctrlKey: true, bubbles: true });

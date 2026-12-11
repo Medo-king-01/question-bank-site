@@ -41,6 +41,15 @@ export function excludes(haystack, needle, msg) {
  * ------------------------------------------------------------------ */
 export const HTML = readFileSync(join(ROOT, 'index.html'), 'utf8');
 
+/* pretendToBeVisual keeps jsdom windows (and their timers/RAF loops) alive
+   until close(). Track boots so the runner can release every test's windows,
+   including a test that throws before its own cleanup. */
+const liveWindows = new Set();
+export function trackWindow(window) {
+  liveWindows.add(window);
+  return window;
+}
+
 /**
  * Boot the site in a fresh jsdom. Returns the window plus small helpers.
  * `seed` is written to localStorage before scripts run.
@@ -60,6 +69,7 @@ export function boot({ seed = {}, storage = null } = {}) {
     virtualConsole: vc,
   });
   const { window } = dom;
+  trackWindow(window);
 
   // Provide a deterministic localStorage we can inspect.
   const bag = new Map(Object.entries(storage || {}));
@@ -102,7 +112,11 @@ export function boot({ seed = {}, storage = null } = {}) {
       dueCount, dueQuestions, masterySummary, masteryBars, nextDueIn, masteryPanel, daysUntil,
       searchCourse, normaliseArabic, matchQuestion, paintSearchResults,
       MASTERY_INTERVALS, MASTERY_MAX_LEVEL, MASTERY_MASTERED,
-      renderHome, totalQ, todayProgress, masterySummary
+      renderHome, totalQ, todayProgress, masterySummary,
+      PRACTICAL_DECKS, practical, practicalData, practicalDeckMeta, practicalDeckProgress,
+      registerPracticalDeck, openPractical, openPresentation, renderPractical, renderPresentation,
+      practicalGoTo, practicalNext, practicalPrev, practicalReplay, choosePracticalAnswer,
+      openPracticalModal, closePracticalModal
     };`;
   window.eval(script + shim);
 
@@ -131,7 +145,11 @@ const API_NAMES = ['state', 'DATA', 'esc', 'formatRemaining', 'finish', 'goHome'
   'unansweredQuestions', 'dayKey', 'recentDays', 'ITEMS', 'accuracyOf',
   'loadMastery', 'updateMastery', 'dueCount', 'dueQuestions', 'masterySummary',
   'masteryBars', 'nextDueIn', 'masteryPanel', 'daysUntil', 'searchCourse', 'normaliseArabic', 'matchQuestion', 'paintSearchResults', 'MASTERY_INTERVALS', 'MASTERY_MAX_LEVEL', 'MASTERY_MASTERED',
-  'renderHome', 'totalQ', 'todayProgress'];
+  'renderHome', 'totalQ', 'todayProgress',
+  'PRACTICAL_DECKS', 'practical', 'practicalData', 'practicalDeckMeta', 'practicalDeckProgress',
+  'registerPracticalDeck', 'openPractical', 'openPresentation', 'renderPractical', 'renderPresentation',
+  'practicalGoTo', 'practicalNext', 'practicalPrev', 'practicalReplay', 'choosePracticalAnswer',
+  'openPracticalModal', 'closePracticalModal'];
 
 export function ev(win, code) {
   if (!win.__api) throw new Failure('site api shim missing -- did the script throw?');
@@ -167,6 +185,15 @@ export function clickCourse(doc, courseId) {
   if (!card) throw new Failure(`course card not found: ${courseId}`);
   card.dispatchEvent(new doc.defaultView.MouseEvent('click', { bubbles: true }));
   return card;
+}
+
+/* Most component tests only need a handful of real questions. Restrict the
+   existing buildPool() selection to one shipped section so dozens of tests do
+   not each construct all 188 database cards in jsdom. Navigation itself still
+   goes through the real course card and #startBtn. */
+export function clickCourseSection(doc, win, courseId = 'db', sectionIndex = 0) {
+  clickCourse(doc, courseId);
+  ev(win, `state.picked = [state.course.sections[${sectionIndex}].id]`);
 }
 
 export function optionButtons(doc) {
@@ -249,6 +276,16 @@ export async function run() {
         failures.push([entry.name, t.name, e]);
         console.log(`  \x1b[31m✗\x1b[0m ${t.name}`);
         console.log(`      \x1b[31m${(e.message || e).toString().split('\n').join('\n      ')}\x1b[0m`);
+      } finally {
+        for (const window of liveWindows) {
+          try { window.close(); } catch { /* already closed */ }
+        }
+        liveWindows.clear();
+        /* jsdom finishes releasing the VM context on the next macrotask.
+           Starting the next parse synchronously retains every closed Window
+           until V8 hits its heap limit. */
+        await new Promise(resolve => setImmediate(resolve));
+        if (typeof globalThis.gc === 'function') globalThis.gc();
       }
     }
   }

@@ -158,11 +158,18 @@ group('COLOUR · contrast', () => {
 
   it('the answer-state chips stay readable (✓ and ✕ must not vanish)', () => {
     pair('light ✓ chip', resolve(root, '--ok-ink'), resolve(root, '--ok'), 4.5);
+    pair('light correct counter on card', resolve(root, '--ok'), resolve(root, '--card'), 4.5);
+    pair('light correct feedback on tint', resolve(root, '--ok'), resolve(root, '--ok-soft'), 4.5);
     pair('light ✕ chip', resolve(root, '--bad-ink'), resolve(root, '--bad'), 4.5);
     pair('light error text', resolve(root, '--bad-text'), resolve(root, '--bad-soft'), 4.5);
     pair('dark ✓ chip', resolve(dark, '--ok-ink'), resolve(dark, '--ok'), 4.5);
     pair('dark ✕ chip', resolve(dark, '--bad-ink'), resolve(dark, '--bad'), 4.5);
     pair('dark error text', resolve(dark, '--bad-text'), resolve(dark, '--bad-soft'), 4.5);
+  });
+
+  it('keeps the WhatsApp contact label readable in both themes', () => {
+    const wa = block('.wa-btn');
+    pair('WhatsApp contact label', decl(wa, 'color'), decl(wa, 'background'), 4.5);
   });
 
   it('the focus ring is perceivable against the page it sits on', () => {
