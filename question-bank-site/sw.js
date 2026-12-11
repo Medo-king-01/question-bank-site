@@ -11,9 +11,9 @@
  * user still gets the last one they loaded.
  */
 /* CACHE_VERSION is filled in at build time from a hash of the generated
- * index.html, so shipping new content rolls the cache over automatically and
- * there is nothing to bump by hand. */
-const CACHE_VERSION = '8f7006d9a639';
+ * index.html, this worker template, and the lazy practical decks/captures, so
+ * shipping new content rolls the cache over automatically with no manual bump. */
+const CACHE_VERSION = '16a37718a258';
 const CACHE_NAME = 'question-bank-' + CACHE_VERSION;
 
 /* Everything the app needs to boot with no network. Paths are relative to the
@@ -58,8 +58,8 @@ self.addEventListener('install', (event) => {
         /* a missing optional asset must not break the install */
       }
     }));
-    // Activate this worker as soon as it is ready; the page prompts the user.
-    await self.skipWaiting();
+    // First install activates normally. An update stays waiting until the page's
+    // update button sends SKIP_WAITING, so an active quiz is never reloaded.
   })());
 });
 
@@ -173,8 +173,14 @@ self.addEventListener('fetch', (event) => {
 
   const refreshing = network.then((res) => {
     if (res && res.ok && cacheable(req, res)) {
+      /* Clone synchronously, before caches.open() yields. The same network
+         response is returned to the page on a cache miss; once the browser
+         starts consuming that body, a late res.clone() throws and the asset
+         (including a lazy practical deck or lab photo) silently never reaches
+         Cache Storage. */
+      const copy = res.clone();
       return caches.open(CACHE_NAME)
-        .then((cache) => cache.put(req, res.clone()))
+        .then((cache) => cache.put(req, copy))
         .catch(() => {});            // quota or a failed put: not fatal
     }
     return undefined;
@@ -196,7 +202,7 @@ self.addEventListener('fetch', (event) => {
 
 /* The page can ask which version is live, so it can offer an update prompt. */
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'SKIP_WAITING') event.waitUntil?.(self.skipWaiting());
   if (event.data === 'VERSION') {
     event.source?.postMessage({ type: 'VERSION', version: CACHE_VERSION });
   }

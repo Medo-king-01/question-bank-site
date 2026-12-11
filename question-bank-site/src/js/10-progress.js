@@ -19,10 +19,37 @@ function emptyHistory(){
 }
 function loadHistory(){
   const raw = store.get(HKEY, null);
-  if (!raw || typeof raw !== 'object') return emptyHistory();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyHistory();
   if (!Array.isArray(raw.attempts)) raw.attempts = [];
   if (!Array.isArray(raw.sessions)) raw.sessions = [];
-  if (!raw.streak || typeof raw.streak !== 'object') raw.streak = {current:0,best:0,lastDay:null};
+  /* Filter malformed records at the storage boundary so one damaged entry
+     cannot poison totals (or crash the sessions tab) for every later visit. */
+  raw.attempts = raw.attempts.filter(a => a && typeof a === 'object' && !Array.isArray(a)
+    && typeof a.id === 'string' && a.id && Number.isFinite(a.t)
+    && (a.o === 'correct' || a.o === 'wrong' || a.o === 'revealed' || a.o === 'skipped'));
+  for (const a of raw.attempts){
+    a.c = typeof a.c === 'string' ? a.c : '';
+    a.s = typeof a.s === 'string' ? a.s : '';
+    a.a = Number.isInteger(a.a) ? a.a : -1;
+  }
+  raw.sessions = raw.sessions.filter(s => s && typeof s === 'object' && !Array.isArray(s)
+    && Number.isFinite(s.start));
+  for (const s of raw.sessions){
+    s.id = typeof s.id === 'string' ? s.id : '';
+    s.courseId = typeof s.courseId === 'string' ? s.courseId : '';
+    s.courseTitle = typeof s.courseTitle === 'string' ? s.courseTitle : '';
+    for (const key of ['total','answered','correct','wrong','revealed'])
+      s[key] = Number.isFinite(s[key]) ? Math.max(0, Math.floor(s[key])) : 0;
+    s.skipped = Number.isFinite(s.skipped) ? Math.max(0, Math.floor(s.skipped))
+      : (s.mode === 'exam' && s.finished ? Math.max(0, s.total - s.answered) : 0);
+    if (s.pct !== undefined && (!Number.isFinite(s.pct) || s.pct < 0 || s.pct > 100)) delete s.pct;
+  }
+  if (!raw.streak || typeof raw.streak !== 'object' || Array.isArray(raw.streak))
+    raw.streak = {current:0,best:0,lastDay:null};
+  raw.streak.current = Number.isFinite(raw.streak.current) ? Math.max(0, Math.floor(raw.streak.current)) : 0;
+  raw.streak.best = Number.isFinite(raw.streak.best) ? Math.max(0, Math.floor(raw.streak.best)) : 0;
+  if (typeof raw.streak.lastDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw.streak.lastDay))
+    raw.streak.lastDay = null;
   return raw;
 }
 function saveHistory(h){ store.set(HKEY, h); }
@@ -38,13 +65,11 @@ function dayDiff(a, b){
   return Math.round((tb - ta) / 86400000);
 }
 
-/* Answer codes: an integer >= 0 is the chosen option; -1 means "revealed". */
-function recordHistoryAttempt(q, answer, course){
-  if (!q || !q.id) return;
-  const h = loadHistory();
-  const now = Date.now();
-  const outcome = answer === -1 ? 'revealed' : (answer === q.ans ? 'correct' : 'wrong');
-
+/* Answer codes: >= 0 is a chosen option, -1 is a study reveal, and -2 is an
+   exam item submitted unanswered. The last two must never share an outcome. */
+function appendHistoryAttempt(h, q, answer, course, now){
+  const outcome = answer === -2 ? 'skipped' : answer === -1 ? 'revealed'
+    : (answer === q.ans ? 'correct' : 'wrong');
   h.attempts.push({
     id: q.id,
     t: now,
@@ -62,7 +87,12 @@ function recordHistoryAttempt(q, answer, course){
     st.lastDay = today;
     st.best = Math.max(st.best || 0, st.current);
   }
-
+}
+function recordHistoryAttempt(q, answer, course){
+  if (!q || !q.id) return;
+  const h = loadHistory();
+  const now = Date.now();
+  appendHistoryAttempt(h, q, answer, course, now);
   pruneHistory(h, now);
   saveHistory(h);
 }
@@ -83,17 +113,14 @@ function openHistorySession(meta){
     correct: 0,
     wrong: 0,
     revealed: 0,
+    skipped: 0,
     timedOut: false,
   }, meta));
   pruneHistory(h, Date.now());
   saveHistory(h);
   return h.sessions[h.sessions.length - 1].id;
 }
-function updateHistorySession(){
-  if (!state.sessionId) return;
-  const h = loadHistory();
-  const rec = h.sessions.find(x => x.id === state.sessionId);
-  if (!rec) return;
+function syncHistorySessionRecord(rec, finished = !!rec.finished){
   const total = state.quiz.length;
   let correct = 0, wrong = 0, revealed = 0, answered = 0;
   state.quiz.forEach((q, i) => {
@@ -106,20 +133,30 @@ function updateHistorySession(){
   });
   rec.answered = answered; rec.correct = correct;
   rec.wrong = wrong; rec.revealed = revealed; rec.total = total;
+  rec.skipped = finished && state.mode === 'exam' ? Math.max(0, total - answered) : 0;
+}
+function updateHistorySession(){
+  if (!state.sessionId) return;
+  const h = loadHistory();
+  const rec = h.sessions.find(x => x.id === state.sessionId);
+  if (!rec) return;
+  syncHistorySessionRecord(rec);
   saveHistory(h);
 }
 function closeHistorySession(finished){
   if (!state.sessionId) return;
-  updateHistorySession();
   const h = loadHistory();
   const rec = h.sessions.find(x => x.id === state.sessionId);
-  if (rec){
-    rec.finished = !!finished;
-    if (finished){
-      rec.end = Date.now();
-      rec.timedOut = !!state.timeExpired;
-      rec.pct = rec.total ? Math.round(rec.correct / rec.total * 100) : 0;
-    }
+  if (!rec) return;
+  /* Leaving a result screen is not abandoning a quiz: never reopen a record
+     that finish() already closed. */
+  if (!finished && rec.finished) return;
+  syncHistorySessionRecord(rec, finished);
+  rec.finished = !!finished;
+  if (finished){
+    rec.end = Date.now();
+    rec.timedOut = !!state.timeExpired;
+    rec.pct = rec.total ? Math.round(rec.correct / rec.total * 100) : 0;
   }
   saveHistory(h);
 }
@@ -171,6 +208,17 @@ function loadMastery(){
   const raw = store.get(MKEY, null);
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return migrateLegacyReview();
   if (!raw.items || typeof raw.items !== 'object' || Array.isArray(raw.items)) raw.items = {};
+  for (const [id, rec] of Object.entries(raw.items)){
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)){ delete raw.items[id]; continue; }
+    /* The key is authoritative; older records did not duplicate it in .id. */
+    rec.id = id;
+    rec.level = Number.isFinite(rec.level)
+      ? Math.min(MASTERY_MAX_LEVEL, Math.max(0, Math.floor(rec.level))) : 0;
+    rec.due = Number.isFinite(rec.due) ? rec.due : 0;
+    for (const key of ['wrong','correct','streak','revealed','skipped'])
+      if (rec[key] !== undefined)
+        rec[key] = Number.isFinite(rec[key]) ? Math.max(0, Math.floor(rec[key])) : 0;
+  }
   return raw;
 }
 
@@ -205,38 +253,44 @@ function masteryFor(m, id){
   return m.items[id] || null;
 }
 
-/* Fold one answer into the mastery model. */
-function updateMastery(it, answer, now){
-  const m = loadMastery();
-  const correct = answer !== -1 && answer === it.ans;
-  const revealed = answer === -1;
+/* Fold one answer into an already-loaded mastery model. */
+function foldMastery(m, it, answer, now){
+  const correct = Number.isInteger(answer) && answer >= 0 && answer === it.ans;
+  const revealed = answer === -1, skipped = answer === -2;
   const rec = m.items[it.id] || {
     id: it.id, level: 0, wrong: 0, correct: 0, streak: 0,
     due: now, last: now, courseId: it.courseId, courseTitle: it.courseTitle,
     firstWrongAt: null,
   };
 
+  rec.id = it.id;
   rec.courseId = rec.courseId || it.courseId || '';
   rec.courseTitle = rec.courseTitle || it.courseTitle || '';
   rec.last = now;
 
   if (correct){
-    rec.correct++;
-    rec.streak++;
+    rec.correct = (rec.correct || 0) + 1;
+    rec.streak = (rec.streak || 0) + 1;
     /* Only a real answer promotes. Revealing the answer is not mastery. */
     rec.level = Math.min(MASTERY_MAX_LEVEL, (rec.level || 0) + 1);
   } else {
-    rec.wrong++;
+    rec.wrong = (rec.wrong || 0) + 1;
     rec.streak = 0;
     rec.level = 0;
     rec.firstWrongAt = rec.firstWrongAt || now;
-    /* A revealed question counts as "not learned yet" but is not punished
-       as hard as a wrong answer: it stays due immediately either way. */
+    /* Reveals and unanswered exam items are not mastery; keep both due now
+       while preserving which of the two happened in the audit counters. */
     if (revealed) rec.revealed = (rec.revealed || 0) + 1;
+    if (skipped) rec.skipped = (rec.skipped || 0) + 1;
   }
 
   rec.due = now + MASTERY_INTERVALS[rec.level] * 86400000;
   m.items[it.id] = rec;
+  return rec;
+}
+function updateMastery(it, answer, now){
+  const m = loadMastery();
+  const rec = foldMastery(m, it, answer, now);
   store.set(MKEY, m);
   return rec;
 }
@@ -278,12 +332,13 @@ function masterySummary(now){
   const m = loadMastery();
   const s = {tracked:0, due:0, mastered:0, byLevel:[0,0,0,0,0,0]};
   for (const [key, rec] of Object.entries(m.items)){
+    if (!ITEMS[key]) continue;                 // removed questions are not progress
     s.tracked++;
     const lvl = Math.min(MASTERY_MAX_LEVEL, Math.max(0, rec.level || 0));
     s.byLevel[lvl]++;
     if (rec.level >= MASTERY_STABLE) s.mastered++;
     /* `due` must agree with dueCount(), which no longer excludes level 5. */
-    if ((rec.due || 0) <= now && ITEMS[key]) s.due++;
+    if ((rec.due || 0) <= now) s.due++;
   }
   return s;
 }
@@ -342,6 +397,25 @@ function recordAttempt(q, answer, course){
   updateMastery(q, answer, now);
 }
 
+/* Exam submission records the whole paper at once. Re-serialising the growing
+   history and mastery stores after every question turned a 188-question exam
+   into 568 storage writes and needless main-thread work on phones. */
+function recordAttemptBatch(entries, course){
+  const valid = entries.filter(({q}) => q && q.id);
+  if (!valid.length) return;
+  const now = Date.now();
+  const h = loadHistory();
+  const m = loadMastery();
+  for (const {q, answer} of valid){
+    appendHistoryAttempt(h, q, answer, course, now);
+    foldMastery(m, q, answer, now);
+  }
+  pruneHistory(h, now);
+  saveHistory(h);                 // audit trail first
+  store.set(MKEY, m);             // then the review schedule
+  updateHistorySession();         // finally the live session counters
+}
+
 /* Kept for the home screen and the review button: how many questions are due. */
 function getReviewCount(){ return dueCount(Date.now()); }
 
@@ -352,7 +426,7 @@ function getReviewCount(){ return dueCount(Date.now()); }
 function computeAnalytics(){
   const h = loadHistory();
   const stats = {
-    total: 0, correct: 0, wrong: 0, revealed: 0,
+    total: 0, correct: 0, wrong: 0, revealed: 0, skipped: 0,
     byCourse: {}, bySection: {}, byDay: {},
     firstAt: null, lastAt: null, streak: h.streak || {current:0,best:0},
     uniqueQuestions: new Set(),
@@ -362,19 +436,20 @@ function computeAnalytics(){
     stats.total++;
     if (a.o === 'correct') stats.correct++;
     else if (a.o === 'wrong') stats.wrong++;
-    else stats.revealed++;
+    else if (a.o === 'revealed') stats.revealed++;
+    else stats.skipped++;
     stats.uniqueQuestions.add(a.id);
     if (!stats.firstAt || a.t < stats.firstAt) stats.firstAt = a.t;
     if (!stats.lastAt || a.t > stats.lastAt) stats.lastAt = a.t;
 
     const courseKey = a.c || 'unknown';
-    if (!stats.byCourse[courseKey]) stats.byCourse[courseKey] = {total:0, correct:0, wrong:0, revealed:0};
+    if (!stats.byCourse[courseKey]) stats.byCourse[courseKey] = {total:0, correct:0, wrong:0, revealed:0, skipped:0};
     const bc = stats.byCourse[courseKey];
     bc.total++; bc[a.o]++;
 
     if (a.s){
       const secKey = courseKey + '/' + a.s;
-      if (!stats.bySection[secKey]) stats.bySection[secKey] = {total:0, correct:0, wrong:0, revealed:0};
+      if (!stats.bySection[secKey]) stats.bySection[secKey] = {total:0, correct:0, wrong:0, revealed:0, skipped:0};
       const bs = stats.bySection[secKey];
       bs.total++; bs[a.o]++;
     }
@@ -427,16 +502,18 @@ function hardestQuestions(limit = 10){
   const h = loadHistory();
   const agg = new Map();
   for (const a of h.attempts){
-    if (!agg.has(a.id)) agg.set(a.id, {id:a.id, wrong:0, correct:0, revealed:0, last:0});
+    if (!agg.has(a.id)) agg.set(a.id, {id:a.id, wrong:0, correct:0, revealed:0, skipped:0, last:0});
     const row = agg.get(a.id);
     if (a.o === 'wrong') row.wrong++;
     else if (a.o === 'correct') row.correct++;
-    else row.revealed++;
+    else if (a.o === 'revealed') row.revealed++;
+    else row.skipped++;
     row.last = Math.max(row.last, a.t);
   }
+  const misses = r => r.wrong + r.revealed + r.skipped;
   return [...agg.values()]
-    .filter(r => (r.wrong + r.revealed) > 0 && ITEMS[r.id])
-    .sort((a, b) => (b.wrong + b.revealed) - (a.wrong + a.revealed) || b.last - a.last)
+    .filter(r => misses(r) > 0 && ITEMS[r.id])
+    .sort((a, b) => misses(b) - misses(a) || b.last - a.last)
     .slice(0, limit)
     .map(r => Object.assign(r, {item: ITEMS[r.id]}));
 }

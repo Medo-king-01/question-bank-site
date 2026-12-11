@@ -14,13 +14,18 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', sync
 
 /* ---------- theme ---------- */
 const savedTheme = store.get('qb.theme', null);
-if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
 $('#logoIc').innerHTML = IC.logo;
 $('#waIc').innerHTML = IC.wa;
 $('#homeIc').innerHTML = IC.home;
 $('#anIc').innerHTML = IC.chart;
 function paintThemeBtn(){
-  $('#themeBtn').innerHTML = document.documentElement.getAttribute('data-theme') === 'dark' ? IC.sun : IC.moon;
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const label = dark ? 'تفعيل المظهر الفاتح' : 'تفعيل المظهر الداكن';
+  $('#themeBtn').innerHTML = dark ? IC.sun : IC.moon;
+  $('#themeBtn').setAttribute('aria-label', label);
+  $('#themeBtn').title = label;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1A1716' : '#ECEBEB');
 }
 paintThemeBtn();
 $('#themeBtn').onclick = () => {
@@ -30,24 +35,80 @@ $('#themeBtn').onclick = () => {
   paintThemeBtn();
 };
 $('#homeBtn').onclick = () => goHome();
-$('#anBtn').onclick = () => { closeHistorySession(false); updateHistorySession(); dropSession(); stopExamTimer();
-  state.view = 'analytics'; state.course = null; state.isReview = false;
-  render(); window.scrollTo(0,0); };
+$('#anBtn').onclick = () => openAnalytics();
 
 /* ---------- navigation ---------- */
-function goHome(){stopExamTimer();closeHistorySession(false);dropSession();state.view='home';state.course=null;state.isReview=false;state.searchQuery='';render();window.scrollTo(0,0);}
-function openCourse(id){stopExamTimer();dropSession();state.view='course';state.isReview=false;
+function focusWithoutScroll(el){ if (el && el.isConnected) el.focus({preventScroll:true}); }
+function closeActiveQuiz(){
+  if (state.view === 'quiz') closeHistorySession(false);
+  state.sessionId = null;
+}
+function goHome(){
+  stopExamTimer();closeActiveQuiz();dropSession();
+  state.view='home';state.course=null;state.isReview=false;state.originCourseId=null;state.searchQuery='';
+  render();window.scrollTo(0,0);focusWithoutScroll($('.hm-title'));
+}
+function openAnalytics(tab){
+  closeActiveQuiz();updateHistorySession();dropSession();stopExamTimer();
+  if (tab) state.anTab = tab;
+  state.view='analytics';state.course=null;state.isReview=false;state.originCourseId=null;
+  render();window.scrollTo(0,0);focusWithoutScroll($('.an-page-head h1'));
+}
+function openCourse(id){
+  const course = DATA.find(c=>c.id===id);
+  if (!course){ goHome(); return; }
+  stopExamTimer();closeActiveQuiz();dropSession();state.view='course';state.isReview=false;state.originCourseId=null;
   /* The search scope is the course, so entering a different course must drop
      any previous query -- otherwise a term typed in one course would silently
      be re-run against another. */
   state.searchQuery='';
-  state.course=DATA.find(c=>c.id===id);
-  state.picked=state.course.sections.map(s=>s.id);render();window.scrollTo(0,0);}
+  state.course=course;
+  state.picked=course.sections.map(s=>s.id);
+  render();window.scrollTo(0,0);focusWithoutScroll($('#courseTitle'));
+}
+function leaveQuiz(){
+  const id = state.course?.id;
+  const special = Object.hasOwn(SPECIAL_COURSES, id) ? SPECIAL_COURSES[id] : null;
+  if (!special){ openCourse(id); return; }
+  if (special.back === 'course'){
+    /* Search sessions can span a filtered pool, so prefer the explicit origin
+       and fall back to the first question's real course for older saves. */
+    const fallback = state.quiz.find(q=>DATA.some(c=>c.id===q.courseId))?.courseId;
+    openCourse(state.originCourseId || fallback || 'db');
+    return;
+  }
+  if (special.back === 'analytics'){ openAnalytics(special.anTab); return; }
+  goHome();
+}
+function discardSavedSession(){
+  const saved = loadSession();
+  if (saved && typeof saved.sessionId === 'string'){
+    const h = loadHistory();
+    const rec = h.sessions.find(x=>x.id===saved.sessionId);
+    if (rec && !rec.finished){ rec.finished = false; saveHistory(h); }
+  }
+  dropSession();renderHome();
+}
 
 /* ---------- render ---------- */
 function render(){
+  closeLightbox(false);
+  const inPracticalReader = state.view === 'presentation';
+  if (!inPracticalReader && document.body.classList.contains('practical-reader-mode')
+      && document.fullscreenElement && document.exitFullscreen){
+    document.exitFullscreen().catch(()=>{});
+  }
+  document.body.classList.toggle('practical-reader-mode', inPracticalReader);
+  if (!inPracticalReader) document.body.classList.remove('pr-modal-open');
+  document.title = state.view === 'practical'
+    ? 'العملي — نظم المعلومات الأعمال | بنك الأسئلة'
+    : inPracticalReader
+      ? `${practicalDeckMeta(practical.deckId)?.title || 'العرض العملي'} — العملي | بنك الأسئلة`
+      : 'بنك الأسئلة التفاعلي — الفاينل';
   if (state.view === 'home') renderHome();
   else if (state.view === 'course') renderCourse();
+  else if (state.view === 'practical') renderPractical();
+  else if (state.view === 'presentation') renderPresentation();
   else if (state.view === 'quiz') renderQuiz();
   else if (state.view === 'result') renderResult();
   else if (state.view === 'analytics') renderAnalytics();
@@ -80,27 +141,19 @@ function todayProgress(){
 }
 
 /* A short, non-judgemental line about where the student stands. */
-function nextStepLine(stats, mastery, reviewCount, best){
-  if (!DATA.some(c=>totalQ(c))) return 'المقررات مرتبة حسب الشعبة، والاختبارات الجديدة ستُضاف قريبًا.';
+function nextStepLine(stats, mastery, reviewCount, best, catalogue = DATA, specialtyChosen = true){
+  if (!specialtyChosen) return 'اختر شعبتك لعرض المقررات المشتركة والاختيارية ومقررات تخصصك.';
+  const available = catalogue.filter(c=>totalQ(c));
   if (reviewCount) return `عندك ${reviewCount} سؤال مستحق للمراجعة — دي أفضل خطوة دلوقتي.`;
-  const started = Object.keys(best).length;
+  if (!available.length) return 'مقررات هذه الشعبة مرتبة، وستظهر الاختبارات هنا فور إضافتها.';
+  const started = available.filter(c=>Object.hasOwn(best,c.id)).length;
   if (!stats.total) return 'لسه ما جاوبتش أي سؤال. ابدأ بمقرر واحد، والتصحيح هيجيلك فورًا.';
-  if (started < DATA.length) return `خلصت ${stats.total} محاولة وجاوبت ${stats.uniqueCount} سؤال. باقي ${DATA.length - started} مقرر ما بدأتهاش.`;
-  return `جاوبت ${stats.uniqueCount} سؤال من ${DATA.reduce((n,c)=>n+totalQ(c),0)}. كمّل مراجعتك وخلي الفترات تتباعد.`;
-}
-
-/* The course the student most recently worked on. */
-function lastTouchedCourse(){
-  const h = loadHistory();
-  for (let i = h.attempts.length - 1; i >= 0; i--){
-    const c = DATA.find(x => x.id === h.attempts[i].c);
-    if (c) return c;
-  }
-  return null;
+  if (started < available.length) return `خلصت ${stats.total} محاولة وجاوبت ${stats.uniqueCount} سؤال. باقي ${available.length - started} مقرر متاح ما بدأتهاش.`;
+  return `جاوبت ${stats.uniqueCount} سؤال من ${catalogue.reduce((n,c)=>n+totalQ(c),0)}. كمّل مراجعتك وخلي الفترات تتباعد.`;
 }
 
 function renderHome(){
-  const best = store.get('qb.best', {});
+  const best = loadBestScores();
   const reviewCount = getReviewCount();
   const mastery = masterySummary(Date.now());
   const nextDue = nextDueIn();
@@ -110,16 +163,18 @@ function renderHome(){
   const resumable = validSession(sess);
   const savedSpecialty = store.get(SPECIALTY_KEY, null);
   const selectedSpecialty = Object.hasOwn(SPECIALTY_OPTIONS, savedSpecialty) ? savedSpecialty : null;
-  const accent = lastTouchedCourse();
-  const totalQuestions = DATA.reduce((n,c)=>n+totalQ(c),0);
+  const visibleIds = selectedSpecialty
+    ? new Set(['macro','invest','gov','ins',...SPECIALTY_OPTIONS[selectedSpecialty].courses]) : null;
+  const catalogueCourses = visibleIds ? DATA.filter(c=>visibleIds.has(c.id)) : DATA;
+  const totalQuestions = catalogueCourses.reduce((n,c)=>n+totalQ(c),0);
 
   /* ---------- 1. welcome ---------- */
   const welcome = `
   <section class="hm-welcome">
     <div class="hm-welcome-copy">
       <p class="hm-eyebrow">بنك الأسئلة التفاعلي</p>
-      <h1 class="hm-title">أهلًا بيك 👋</h1>
-      <p class="hm-lede">${esc(nextStepLine(stats, mastery, reviewCount, best))}</p>
+      <h1 class="hm-title" tabindex="-1">أهلًا بيك</h1>
+      <p class="hm-lede">${esc(nextStepLine(stats, mastery, reviewCount, best, catalogueCourses, !!selectedSpecialty))}</p>
       <div class="hm-facts">
         <div class="hm-fact">
           <b>${DATA.length}</b><span>مقررات</span>
@@ -139,7 +194,7 @@ function renderHome(){
     <div class="hm-resume-ic" aria-hidden="true">${IC.bolt}</div>
     <div class="hm-resume-body">
       <p class="hm-resume-kicker">${sess.isReview ? 'مراجعة الأخطاء' : 'جلسة لم تكملها'}</p>
-      <b class="hm-resume-title">${sess.isReview ? 'مراجعة لم تكتمل' : esc(DATA.find(c=>c.id===sess.courseId)?.title || 'جلسة سابقة')}</b>
+      <b class="hm-resume-title">${sess.isReview ? 'مراجعة لم تكتمل' : esc(DATA.find(c=>c.id===sess.courseId)?.title || SPECIAL_COURSES[sess.courseId]?.title || 'جلسة سابقة')}</b>
       <p class="hm-resume-meta">${done
         ? `جاوبت ${done} من ${resumeCount} سؤال`
         : `لسه ما جاوبتش — ${resumeCount} سؤال مستنيينك`}</p>
@@ -155,9 +210,14 @@ function renderHome(){
   </section>` : '';
 
   /* ---------- 3. progress summary ---------- */
-  const started = Object.keys(best).length;
+  /* Courses marked "قريبًا" cannot be started, so they must not make the
+     completion ratio permanently impossible or count as unfinished work. */
+  const availableCourses = catalogueCourses.filter(c=>totalQ(c));
+  const startedScores = availableCourses.filter(c=>Object.hasOwn(best,c.id)).map(c=>best[c.id]);
+  const started = startedScores.length;
+  const availableCount = availableCourses.length;
   const avgBest = started
-    ? Math.round(Object.values(best).reduce((n,v)=>n+v,0)/started) : 0;
+    ? Math.round(startedScores.reduce((n,v)=>n+v,0)/started) : 0;
   const streak = stats.streak && stats.streak.current ? stats.streak.current : 0;
   const progress = `
   <section class="hm-progress" aria-label="ملخص تقدمك">
@@ -172,9 +232,9 @@ function renderHome(){
       <span class="hm-stat-sub">${totalQuestions ? `من ${totalQuestions} سؤال في البنك` : 'الاختبارات الجديدة بانتظار الإضافة'}</span>
     </div>
     <div class="hm-stat">
-      <b class="hm-stat-n">${started}/${DATA.length}</b>
-      <span class="hm-stat-k">مقررات بدأتها</span>
-      <span class="hm-stat-sub">${started ? `متوسط أفضل نتيجة ${avgBest}%` : 'ابدأ الأول'}</span>
+      <b class="hm-stat-n">${started}/${availableCount}</b>
+      <span class="hm-stat-k">مقررات متاحة بدأتها</span>
+      <span class="hm-stat-sub">${!availableCount ? 'بانتظار إضافة الاختبارات' : started ? `متوسط أفضل نتيجة ${avgBest}%` : 'ابدأ الأول'}</span>
     </div>
     <div class="hm-stat">
       <b class="hm-stat-n">${mastery.mastered}</b>
@@ -202,7 +262,23 @@ function renderHome(){
     ${mastery.tracked ? masteryBars(mastery) : ''}
   </section>`;
 
-  /* ---------- 5. courses ---------- */
+  /* ---------- 5. practical lab (Business Information Systems only) ---------- */
+  const practicalSlides = PRACTICAL_DECKS.reduce((n, deck)=>n + deck.slideCount, 0);
+  const practicalLaunch = selectedSpecialty === 'mis' ? `
+  <section class="hm-practical" aria-labelledby="homePracticalTitle">
+    <div class="hm-practical-ic" aria-hidden="true">${IC.lab}</div>
+    <div class="hm-practical-copy">
+      <span class="hm-practical-kicker">شعبة نظم المعلومات الأعمال</span>
+      <h2 id="homePracticalTitle">العملي</h2>
+      <p>قواعد البيانات وتصميم البرامج — شرح بالصور، أكواد، وأسئلة وتجارب تفاعلية.</p>
+    </div>
+    <div class="hm-practical-fact" aria-label="${PRACTICAL_DECKS.length} عروض و${practicalSlides} شريحة">
+      <b>${PRACTICAL_DECKS.length}</b><span>عروض · ${practicalSlides} شريحة</span>
+    </div>
+    <button class="primary hm-practical-btn" id="openPracticalBtn" type="button">ادخل العملي <span aria-hidden="true">←</span></button>
+  </section>` : '';
+
+  /* ---------- 6. courses ---------- */
   const cards = Object.create(null);
   DATA.forEach(c => {
     const mcqN = c.sections.filter(s=>s.type==='mcq').reduce((n,s)=>n+s.items.length,0);
@@ -211,8 +287,7 @@ function renderHome(){
     const bc = stats.byCourse[c.id];
     const acc = bc && bc.total ? Math.round(bc.correct/bc.total*100) : null;
     cards[c.id] = `
-    <div class="course-card" style="--c:${esc(c.color)}" data-course="${esc(c.id)}"
-         role="button" tabindex="0" aria-label="فتح مقرر ${esc(c.title)} — ${totalQ(c)} سؤال">
+    <button type="button" class="course-card" style="--c:${esc(c.color)}" data-course="${esc(c.id)}">
       <div class="cc-head">
         <div class="cc-emoji">${EMO[c.id] || IC.book}</div>
         <div>
@@ -230,12 +305,12 @@ function renderHome(){
       <div class="cc-foot">
         <span class="cc-stats">
           ${totalQ(c)
-            ? `${b ? `<span class="badge ${b>=70?'ok':''}">أفضل نتيجة: ${b}%</span>` : `<span class="badge">لم تبدأ بعد</span>`}${acc !== null ? `<span class="cc-acc-t">دقة ${acc}%</span>` : ''}`
+            ? `${b !== undefined ? `<span class="badge ${b>=70?'ok':''}">أفضل نتيجة: ${b}%</span>` : `<span class="badge">لم تبدأ بعد</span>`}${acc !== null ? `<span class="cc-acc-t">دقة ${acc}%</span>` : ''}`
             : '<span class="badge">قريبًا</span>'}
         </span>
         <span class="go">${totalQ(c) ? 'ابدأ الحل ←' : 'عرض المقرر ←'}</span>
       </div>
-    </div>`;
+    </button>`;
   });
 
   const courseGroups = selectedSpecialty ? [
@@ -296,52 +371,52 @@ function renderHome(){
     ${resume}
     ${progress}
     ${reviewPanel}
+    ${practicalLaunch}
     ${catalog}` : `${welcome}${catalog}`;
 
   document.querySelectorAll('[data-specialty]').forEach(button => {
     button.onclick = () => {
       store.set(SPECIALTY_KEY, button.dataset.specialty);
       renderHome();
+      focusWithoutScroll($('#changeSpecialty'));
     };
   });
   if ($('#changeSpecialty')) $('#changeSpecialty').onclick = () => {
     store.set(SPECIALTY_KEY, null);
     renderHome();
+    focusWithoutScroll($('[data-specialty]'));
   };
   if ($('#reviewBtn')) $('#reviewBtn').onclick = startReview;
+  if ($('#openPracticalBtn')) $('#openPracticalBtn').onclick = openPractical;
   if ($('#resumeBtn')) $('#resumeBtn').onclick = resumeSession;
-  if ($('#dropBtn')) $('#dropBtn').onclick = () => { dropSession(); renderHome(); };
+  if ($('#dropBtn')) $('#dropBtn').onclick = () => { discardSavedSession(); focusWithoutScroll($('.hm-title')); };
   document.querySelectorAll('[data-course]').forEach(card => {
     card.onclick = () => openCourse(card.dataset.course);
-    /* A div with a click handler is invisible to the keyboard; these cards are
-       the primary way into the app, so they must answer Enter and Space. */
-    card.onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault();
-        openCourse(card.dataset.course);
-      }
-    };
   });
 }
 
 function renderCourse(){
   const c = state.course;
-  const best = store.get('qb.best', {})[c.id];
+  if (!c){ goHome(); return; }
+  const best = loadBestScores()[c.id];
   const nSel = state.picked.reduce((n,id)=>n + (c.sections.find(s=>s.id===id)?.items.length||0), 0);
   if (!totalQ(c)) {
     app.innerHTML = `
       <section class="hm-empty-bank">
         <button class="icon-btn ghost" onclick="goHome()">→ كل المقررات</button>
-        <h1 style="font-size:26px;margin:24px 0 8px">${esc(c.title)}</h1>
+        <h1 id="courseTitle" tabindex="-1" style="font-size:26px;margin:24px 0 8px">${esc(c.title)}</h1>
         <p>لم تُضف أسئلة هذا المقرر بعد. سيظهر المحتوى هنا فور إضافته.</p>
       </section>`;
     return;
   }
   app.innerHTML = `
   <div style="padding-top:22px">
-    <button class="icon-btn ghost" onclick="goHome()">→ كل المقررات</button>
-    <h1 style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:${c.color};display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
-    <p style="color:var(--ink-soft);margin:0 0 4px">${totalQ(c)} سؤال${best?` • أفضل نتيجة سابقة: <b>${best}%</b>`:''}</p>
+    <div class="course-nav">
+      <button class="icon-btn ghost" onclick="goHome()">→ كل المقررات</button>
+      ${practicalDeckMeta(c.id) ? `<button class="icon-btn course-practical-link" id="coursePracticalBtn" type="button">${IC.lab} العرض العملي</button>` : ''}
+    </div>
+    <h1 id="courseTitle" tabindex="-1" style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:${c.color};display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
+    <p style="color:var(--ink-soft);margin:0 0 4px">${totalQ(c)} سؤال${best !== undefined ?` • أفضل نتيجة سابقة: <b>${best}%</b>`:''}</p>
   </div>
   <div class="setup">
     <h2>جهّز جلستك</h2>
@@ -359,15 +434,15 @@ function renderCourse(){
     <div id="searchResults" role="region" aria-live="polite" aria-label="نتائج البحث"></div>
 
     <div class="label">طريقة الحل</div>
-    <div class="modecards" id="modeCards">
-      <div class="modecard ${state.mode==='study'?'sel':''}" data-mode="study">
-        <div class="mi" style="color:var(--accent);display:inline-flex">${IC.bolt}</div>
-        <div><b>وضع التدريب</b><span>تصحيح فوري لكل سؤال مع إظهار الإجابة الصحيحة، وتقدر تشوف الشرح لحظة الاختيار.</span></div>
-      </div>
-      <div class="modecard ${state.mode==='exam'?'sel':''}" data-mode="exam">
-        <div class="mi" style="color:var(--accent);display:inline-flex">${IC.exam}</div>
-        <div><b>وضع الامتحان</b><span>سؤال واحد في كل صفحة، بدون إظهار الإجابة، وفي النهاية تحصل على الدرجة ومراجعة الأخطاء.</span></div>
-      </div>
+    <div class="modecards" id="modeCards" role="group" aria-label="طريقة الحل">
+      <button type="button" class="modecard ${state.mode==='study'?'sel':''}" data-mode="study" aria-pressed="${state.mode==='study'}">
+        <span class="mi" aria-hidden="true" style="color:var(--accent);display:inline-flex">${IC.bolt}</span>
+        <span class="modecopy"><b>وضع التدريب</b><span>تصحيح فوري لكل سؤال مع إظهار الإجابة الصحيحة، وتقدر تشوف الشرح لحظة الاختيار.</span></span>
+      </button>
+      <button type="button" class="modecard ${state.mode==='exam'?'sel':''}" data-mode="exam" aria-pressed="${state.mode==='exam'}">
+        <span class="mi" aria-hidden="true" style="color:var(--accent);display:inline-flex">${IC.exam}</span>
+        <span class="modecopy"><b>وضع الامتحان</b><span>سؤال واحد في كل صفحة، بدون إظهار الإجابة، وفي النهاية تحصل على الدرجة ومراجعة الأخطاء.</span></span>
+      </button>
     </div>
 
     <div class="label">خيارات</div>
@@ -390,7 +465,7 @@ function renderCourse(){
 
     <div class="row" style="margin-top:22px">
       <button class="primary" id="startBtn" ${nSel?'':'disabled'}>ابدأ الحل (${state.mode==='exam' && state.examCount!=='all'?Math.min(Number(state.examCount),nSel):nSel} سؤال)</button>
-      ${best?`<span style="color:var(--ink-soft);font-size:13.5px">أفضل نتيجة: ${best}%</span>`:''}
+      ${best !== undefined ?`<span style="color:var(--ink-soft);font-size:13.5px">أفضل نتيجة: ${best}%</span>`:''}
     </div>
   </div>`;
 
@@ -401,14 +476,15 @@ function renderCourse(){
       paintSearchResults(c, state.searchQuery);
       syncClearButton();
     };
-    searchInput.onkeydown = e => { if (e.key === 'Escape'){ state.searchQuery=''; renderCourse(); } };
+    searchInput.onkeydown = e => { if (e.key === 'Escape'){ e.preventDefault(); clearCourseSearch(); } };
     if (state.searchQuery) paintSearchResults(c, state.searchQuery);
   }
-  if ($('#clearSearch')) $('#clearSearch').onclick = () => { state.searchQuery=''; renderCourse(); };
+  if ($('#clearSearch')) $('#clearSearch').onclick = clearCourseSearch;
 
   $('#modeCards').onclick = e => {
     const m = e.target.closest('.modecard'); if(!m) return;
     state.mode = m.dataset.mode; renderCourse();
+    focusWithoutScroll($(`.modecard[data-mode="${state.mode}"]`));
   };
   $('#shuffleChk').onchange = e => { state.shuffle = e.target.checked; };
   const updateStartLabel=()=>{
@@ -419,6 +495,13 @@ function renderCourse(){
   $('#timerChk').onchange=e=>{state.timerEnabled=e.target.checked;$('#timerMinutes').disabled=!state.timerEnabled;saveExamPrefs();};
   $('#timerMinutes').onchange=e=>{state.timerMinutes=Math.min(180,Math.max(1,Number(e.target.value)||30));e.target.value=state.timerMinutes;saveExamPrefs();};
   $('#startBtn').onclick = () => startQuiz();
+  if ($('#coursePracticalBtn')) $('#coursePracticalBtn').onclick = () => openPresentation(c.id);
+}
+
+function clearCourseSearch(){
+  state.searchQuery = '';
+  renderCourse();
+  focusWithoutScroll($('#courseSearch'));
 }
 
 /* The ✕ button is rendered by the template only when a query exists, so it has
@@ -435,7 +518,7 @@ function syncClearButton(){
     btn.type = 'button';
     btn.setAttribute('aria-label', 'مسح البحث');
     btn.textContent = '✕';
-    btn.onclick = () => { state.searchQuery = ''; renderCourse(); };
+    btn.onclick = clearCourseSearch;
     wrap.appendChild(btn);
   } else if (!hasText && existing){
     existing.remove();
@@ -493,6 +576,7 @@ function paintSearchResults(course, query){
     }));
     stopExamTimer(); dropSession();
     state.searchQuery = '';
+    state.originCourseId = course.id;
     state.course = {id:'__search', title:'نتائج البحث', color:'var(--accent)', sections:[]};
     state.isReview = false;
     startQuiz(pool, {label: 'نتائج البحث'});

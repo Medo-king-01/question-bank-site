@@ -9,6 +9,10 @@ venv/
 pdfs/
 question-bank-site/pdfs/
 
+# ---- Local presentation hand-off (canonical import lives in src/practical/) ----
+/Kodo-Medo-Educational-Presentations/
+/Kodo-Medo-Educational-Presentations.zip
+
 # ---- Build / tooling scratch ----
 *.log
 .DS_Store

@@ -1,10 +1,8 @@
-"""Regress the course card so Space navigates but does not cancel scrolling.
+"""Regress a native course card back to a non-button element.
 
-The bug this guards against: a card that answers the Space key but forgets
-preventDefault(). It still opens the course, so every DOM assertion passes --
-the damage is that the browser also scrolls the page, leaving the student
-halfway down the course screen. Only a test that inspects defaultPrevented on
-the dispatched event can catch it.
+A real <button type="button"> gives Enter/Space activation and native scroll
+cancellation without a bespoke keydown handler. Replacing it with a clickable
+div still passes mouse-only tests, so the accessibility contract must fail.
 
 The test suite must fail on this.
 """
@@ -13,15 +11,19 @@ from pathlib import Path
 path = Path("src/js/40-navigation-catalog.js")
 src = path.read_text(encoding="utf-8")
 
-GOOD = """      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault();
-        openCourse(card.dataset.course);"""
+GOOD = '<button type="button" class="course-card" style="--c:${esc(c.color)}" data-course="${esc(c.id)}">'
+BAD = '<div role="button" tabindex="0" class="course-card" style="--c:${esc(c.color)}" data-course="${esc(c.id)}">'
+CLOSE_GOOD = """    </button>`;
+  });
 
-BAD = """      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        openCourse(card.dataset.course);"""
+  const courseGroups"""
+CLOSE_BAD = """    </div>`;
+  });
 
-if GOOD not in src:
-    raise SystemExit("course-card keydown handler changed; update this mutation")
+  const courseGroups"""
 
-path.write_text(src.replace(GOOD, BAD, 1), encoding="utf-8")
-print("course card no longer cancels the Space key default")
+if GOOD not in src or CLOSE_GOOD not in src:
+    raise SystemExit("native course-card markup changed; update this mutation")
+
+path.write_text(src.replace(GOOD, BAD, 1).replace(CLOSE_GOOD, CLOSE_BAD, 1), encoding="utf-8")
+print("course card regressed from a native button to a clickable div")

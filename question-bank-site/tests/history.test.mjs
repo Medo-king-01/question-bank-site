@@ -9,7 +9,7 @@
  */
 import {
   group, it, assert, eq, includes, excludes,
-  boot, ev, clickCourse, startQuizByClick, setMode, text, appHtml,
+  boot, ev, clickCourse, clickCourseSection, startQuizByClick, setMode, text, appHtml,
 } from './harness.mjs';
 
 const HKEY = 'qb.history.v1';
@@ -31,7 +31,7 @@ function history(win) {
 group('HISTORY · audit trail', () => {
   it('records every study answer with course and section context', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     answer(document, window, 1, 'wrong');
@@ -41,7 +41,7 @@ group('HISTORY · audit trail', () => {
     const [a0, a1] = h.attempts;
     eq(a0.o, 'correct', 'first outcome');
     eq(a1.o, 'wrong', 'second outcome');
-    eq(a0.c, 'acct', 'course id stored');
+    eq(a0.c, 'db', 'course id stored');
     assert(a0.s, 'section id missing');
     assert(typeof a0.t === 'number' && a0.t > 0, 'timestamp missing');
     eq(h.attempts.every((a) => typeof a.id === 'string' && a.id), true, 'question ids missing');
@@ -49,7 +49,7 @@ group('HISTORY · audit trail', () => {
 
   it('records the chosen option index', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const { picked } = answer(document, window, 0, 'correct');
     eq(history(window).attempts[0].a, picked, 'chosen index not stored');
@@ -57,7 +57,7 @@ group('HISTORY · audit trail', () => {
 
   it('accepts repeated attempts on the same question', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'wrong');
     document.querySelector('[data-reset="0"]')
@@ -70,7 +70,7 @@ group('HISTORY · audit trail', () => {
 
   it('records "revealed" separately from wrong', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     document.querySelector('[data-reveal="0"]')
       .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -81,7 +81,7 @@ group('HISTORY · audit trail', () => {
 
   it('records nothing until an exam is submitted', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     setMode(document, 'exam');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
@@ -90,7 +90,7 @@ group('HISTORY · audit trail', () => {
 
   it('records the whole exam on submission', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     const chips = [...document.querySelectorAll('#secSeg button')].filter((b) => b.dataset.id);
     chips.forEach((c, i) => { if (i > 0 && c.classList.contains('sel'))
       c.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });
@@ -104,10 +104,44 @@ group('HISTORY · audit trail', () => {
     assert(h.attempts.every((a) => a.o === 'correct'), 'outcomes wrong');
   });
 
+  it('keeps unanswered exam items distinct from study reveals after reload', () => {
+    const { document, window } = boot();
+    clickCourseSection(document, window, 'db');
+    setMode(document, 'exam');
+    startQuizByClick(document);
+    ev(window, `state.quiz = state.quiz.slice(0, 3);
+      state.answers[0] = state.quiz[0].ans; finish();`);
+
+    const h = history(window);
+    eq(h.attempts.map(a => a.o), ['correct', 'skipped', 'skipped']);
+    eq(h.attempts.slice(1).map(a => a.a), [-2, -2], 'skipped answer codes');
+    eq(h.sessions.at(-1).skipped, 2, 'finished exam skipped count');
+    eq(h.sessions.at(-1).revealed, 0, 'exam blank was mislabelled as a reveal');
+    const st = ev(window, 'computeAnalytics()');
+    eq(st.skipped, 2, 'analytics skipped count');
+    eq(st.revealed, 0, 'analytics revealed count');
+    const mastery = ev(window, 'loadMastery()');
+    eq(mastery.items[ev(window, 'state.quiz[1].id')].skipped, 1, 'mastery skipped counter');
+    eq(mastery.items[ev(window, 'state.quiz[1].id')].revealed || 0, 0, 'mastery reveal counter');
+
+    const second = boot({ seed: { [HKEY]: h } });
+    eq(ev(second.window, 'computeAnalytics().skipped'), 2, 'skipped outcome was dropped on load');
+    clickCourseSection(second.document, second.window, 'prog');
+    startQuizByClick(second.document);
+    second.document.querySelector('[data-reveal="0"]')
+      .dispatchEvent(new second.window.MouseEvent('click', { bubbles: true }));
+    const mixed = ev(second.window, 'computeAnalytics()');
+    eq(mixed.skipped, 2, 'study reveal changed skipped total');
+    eq(mixed.revealed, 1, 'study reveal was not counted separately');
+    second.document.querySelector('#anBtn')
+      .dispatchEvent(new second.window.MouseEvent('click', { bubbles: true }));
+    includes(text(second.document), 'بدون إجابة في الامتحان');
+  });
+
   it('keeps the history independent from the mistake log', () => {
     // Two correct answers clear the mistake log, but must not clear history.
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const q0 = ev(window, 'state.quiz[0]');
     answer(document, window, 0, 'wrong');
@@ -123,7 +157,7 @@ group('HISTORY · audit trail', () => {
 
   it('survives a reload', () => {
     const first = boot();
-    clickCourse(first.document, 'acct');
+    clickCourseSection(first.document, first.window, 'db');
     startQuizByClick(first.document);
     answer(first.document, first.window, 0, 'correct');
     const saved = first.window.localStorage.getItem(HKEY);
@@ -156,7 +190,7 @@ group('HISTORY · sessions', () => {
 
   it('updates counters live as the student answers', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     answer(document, window, 1, 'wrong');
@@ -168,7 +202,7 @@ group('HISTORY · sessions', () => {
 
   it('closes with a percentage when the quiz is finished', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     const chips = [...document.querySelectorAll('#secSeg button')].filter((b) => b.dataset.id);
     chips.forEach((c, i) => { if (i > 0 && c.classList.contains('sel'))
       c.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });
@@ -185,7 +219,7 @@ group('HISTORY · sessions', () => {
 
   it('marks an abandoned session unfinished', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     ev(window, 'goHome()');
@@ -198,7 +232,7 @@ group('HISTORY · sessions', () => {
     const { document, window } = boot({
       seed: { 'qb.examSettings': { count: 'all', timerEnabled: true, timerMinutes: 30 } },
     });
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     setMode(document, 'exam');
     startQuizByClick(document);
     ev(window, 'state.deadline = Date.now() - 1000; startExamTimer();');
@@ -241,7 +275,7 @@ group('HISTORY · bounded storage', () => {
 group('ANALYTICS · arithmetic', () => {
   it('computes totals and accuracy from the raw attempts', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     answer(document, window, 1, 'correct');
@@ -257,7 +291,7 @@ group('ANALYTICS · arithmetic', () => {
 
   it('counts a revealed answer without counting it as correct', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     document.querySelector('[data-reveal="0"]')
       .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -270,18 +304,18 @@ group('ANALYTICS · arithmetic', () => {
 
   it('buckets attempts by course and section', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'prog');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     ev(window, 'goHome()');
-    clickCourse(document, 'db');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'wrong');
 
     const st = ev(window, 'computeAnalytics()');
-    eq(st.byCourse.acct.total, 1, 'acct bucket');
+    eq(st.byCourse.prog.total, 1, 'prog bucket');
     eq(st.byCourse.db.total, 1, 'db bucket');
-    eq(st.byCourse.acct.correct, 1, 'acct correct');
+    eq(st.byCourse.prog.correct, 1, 'prog correct');
     eq(st.byCourse.db.wrong, 1, 'db wrong');
   });
 
@@ -307,10 +341,11 @@ group('ANALYTICS · arithmetic', () => {
 
   it('lists hardest questions by miss count', () => {
     const { window } = boot();
-    const id = ev(window, 'DATA[0].sections[0].items[0].id');
+    const item = ev(window, 'Object.values(ITEMS)[0]');
+    const id = item.id;
     ev(window, `
       const h = loadHistory();
-      for (let i = 0; i < 5; i++) h.attempts.push({id:${JSON.stringify(id)}, t: Date.now(), o:'wrong', a:1, c:'ethics', s:'mcq'});
+      for (let i = 0; i < 5; i++) h.attempts.push({id:${JSON.stringify(id)}, t: Date.now(), o:'wrong', a:1, c:${JSON.stringify(item.courseId)}, s:${JSON.stringify(item.sectionId)}});
       saveHistory(h);
     `);
     const hard = ev(window, 'hardestQuestions(5)');
@@ -344,12 +379,12 @@ group('ANALYTICS · screen', () => {
     const { document, window } = boot();
     document.querySelector('#anBtn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     eq(ev(window, 'state.view'), 'analytics', 'did not navigate');
-    includes(text(document), 'سيظهر سجل الأداء هنا بعد إضافة الاختبارات وبدء الحل', 'empty state text');
+    includes(text(document), 'بعد بدء الحل ستظهر إحصاءاتك وتقدمك هنا', 'empty state text');
   });
 
   it('renders the overview numbers after activity', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     answer(document, window, 1, 'wrong');
@@ -362,7 +397,7 @@ group('ANALYTICS · screen', () => {
 
   it('switches between the four tabs', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     document.querySelector('#anBtn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -397,10 +432,11 @@ group('ANALYTICS · screen', () => {
   it('escapes question text in the weak-areas list', () => {
     const { document, window } = boot();
     ev(window, `
-      DATA[0].sections[0].items[0].q = '<img src=z onerror="window.__x=1">سؤال';
+      const item = Object.values(ITEMS)[0];
+      item.q = '<img src=z onerror="window.__x=1">سؤال';
       const h = loadHistory();
       for (let i = 0; i < 4; i++)
-        h.attempts.push({id: DATA[0].sections[0].items[0].id, t: Date.now(), o:'wrong', a:1, c:'ethics', s:'mcq'});
+        h.attempts.push({id:item.id, t:Date.now(), o:'wrong', a:1, c:item.courseId, s:item.sectionId});
       saveHistory(h);
       state.anTab = 'weak';
       state.view = 'analytics';
@@ -413,7 +449,7 @@ group('ANALYTICS · screen', () => {
 
   it('shows the mastery panel on the weak tab once questions are tracked', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'wrong');
     answer(document, window, 1, 'correct');
@@ -430,7 +466,7 @@ group('ANALYTICS · screen', () => {
     // no attempt records at all. The screen must not claim "no data".
     const { document, window } = boot();
     ev(window, `
-      const it = DATA[0].sections[0].items[0];
+      const it = Object.values(ITEMS)[0];
       updateMastery(it, it.ans, Date.now());
     `);
     document.querySelector('#anBtn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -443,7 +479,7 @@ group('ANALYTICS · screen', () => {
 
   it('does not break the home screen', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     answer(document, window, 0, 'correct');
     document.querySelector('#anBtn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));

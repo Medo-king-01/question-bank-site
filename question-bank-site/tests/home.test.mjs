@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   group, it, assert, eq, includes, excludes,
-  boot, ev, ROOT, clickCourse, startQuizByClick, text,
+  boot, ev, ROOT, clickCourseSection, startQuizByClick, text,
 } from './harness.mjs';
 
 /* Section order on the rendered page, by class. */
@@ -42,9 +42,19 @@ group('HOME · reading order', () => {
     eq(order[order.length - 1], 'hm-course-group', 'course groups must come last');
   });
 
+  it('places the MIS practical launcher after smart review and before the catalogue', () => {
+    const mis = boot({ seed: { 'qb.specialty': 'mis' } });
+    eq(homeOrder(mis.document).slice(0, 5), [
+      'hm-welcome', 'hm-progress', 'hm-review', 'hm-practical', 'hm-specialty-switch',
+    ], 'MIS practical order');
+    const commerce = boot({ seed: { 'qb.specialty': 'commerce' } });
+    assert(!homeOrder(commerce.document).includes('hm-practical'),
+      'the MIS practical launcher must not leak into Commerce');
+  });
+
   it('slots the resume card directly under the welcome when a session exists', () => {
     const first = boot();
-    clickCourse(first.document, 'acct');
+    clickCourseSection(first.document, first.window, 'db');
     startQuizByClick(first.document);
     const saved = first.window.localStorage.getItem('qb.session');
 
@@ -104,7 +114,7 @@ group('HOME · welcome', () => {
 group('HOME · progress summary', () => {
   it('reports the same accuracy as the analytics screen', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     const ans = ev(window, 'state.quiz[0].ans');
     document.querySelectorAll('.opt')[ans].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -125,9 +135,9 @@ group('HOME · progress summary', () => {
   });
 
   it('counts started courses from the best-score map', () => {
-    const { document } = boot({ seed: { 'qb.best': { ethics: 80, acct: 55 } } });
+    const { document } = boot({ seed: { 'qb.best': { db: 80, prog: 55, __search: 100 } } });
     const started = [...document.querySelectorAll('.hm-stat-n')].map((n) => n.textContent.trim());
-    eq(started[2], '2/8', 'started-course counter');
+    eq(started[2], '2/2', 'only populated catalogue courses are startable');
   });
 });
 
@@ -211,52 +221,26 @@ group('HOME · course list', () => {
     eq(document.querySelector('[data-course="prog"]'), null, 'previous branch courses remained visible');
   });
 
-  it('opens a course with Enter', () => {
+  it('uses native course buttons so Enter and Space work without a polyfill', () => {
     const { document, window } = boot();
     const card = document.querySelector('[data-course="ins"]');
-    eq(card.getAttribute('role'), 'button', 'card needs a button role');
-    eq(card.getAttribute('tabindex'), '0', 'card must be tabbable');
-    assert(card.getAttribute('aria-label'), 'card needs an accessible name');
-    card.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    eq(ev(window, 'state.view'), 'course', 'Enter did not open the course');
+    eq(card.tagName, 'BUTTON', 'native button supplies keyboard and focus semantics');
+    eq(card.type, 'button', 'card must not act as a form submit button');
+    eq(card.tabIndex, 0, 'card must be tabbable');
+    eq(card.getAttribute('aria-label'), null, 'do not override the full visible button name');
+    assert(card.textContent.includes(card.querySelector('.cc-title').textContent),
+      'visible course title must remain part of the native accessible name');
+    card.click(); // browsers dispatch click for both Enter and Space on native buttons
+    eq(ev(window, 'state.view'), 'course', 'button activation did not open the course');
     eq(ev(window, 'state.course.id'), 'ins', 'wrong course opened');
   });
 
-  it('opens a course with Space and swallows the default scroll', () => {
-    /* Space is the other half of the button contract, and it is the one that
-       bites: a card that answers Space without preventDefault() also scrolls
-       the page underneath the student. Cancelable is true here because that is
-       how a browser dispatches keydown -- with cancelable:false, preventDefault
-       would be a silent no-op and the test would prove nothing. */
-    const { document, window } = boot();
-    const card = document.querySelector('[data-course="gov"]');
-    const press = new window.KeyboardEvent('keydown', {
-      key: ' ', bubbles: true, cancelable: true,
-    });
-    card.dispatchEvent(press);
-
-    eq(press.defaultPrevented, true, 'Space was not cancelled, so the page would scroll');
-    eq(ev(window, 'state.view'), 'course', 'Space did not open the course');
-    eq(ev(window, 'state.course.id'), 'gov', 'Space opened the wrong course');
-  });
-
-  it('cancels Space on the very event the handler navigates from', () => {
-    /* preventDefault() must be recorded on the same event object the handler
-       acted on, before navigation. A listener attached afterwards would only
-       observe the end state, so assert the flag on the dispatched event and
-       confirm the navigation happened as a result of it. */
-    const { document, window } = boot();
-    const card = document.querySelector('[data-course="db"]');
-    const press = new window.KeyboardEvent('keydown', {
-      key: ' ', bubbles: true, cancelable: true,
-    });
-    eq(press.defaultPrevented, false, 'precondition: nothing cancelled it yet');
-
-    card.dispatchEvent(press);
-
-    eq(press.defaultPrevented, true, 'the handler must call preventDefault for Space');
-    eq(ev(window, 'state.view'), 'course', 'Space did not open the course');
-    eq(ev(window, 'state.course.id'), 'db', 'Space opened the wrong course');
+  it('keeps course cards as native buttons in both specialty catalogues', () => {
+    const { document } = boot({ seed: { 'qb.specialty': 'commerce' } });
+    const cards = [...document.querySelectorAll('[data-course]')];
+    eq(cards.length, 6, 'commerce catalogue size');
+    assert(cards.every(card => card.tagName === 'BUTTON' && card.type === 'button'),
+      'a catalogue card lost its native keyboard semantics');
   });
 
   it('leaves other keys alone', () => {
@@ -271,7 +255,7 @@ group('HOME · course list', () => {
   });
 
   it('keeps the best score badge and the not-started state distinct', () => {
-    const { document } = boot({ seed: { 'qb.best': { ethics: 91 } } });
+    const { document } = boot({ seed: { 'qb.best': { db: 91 } } });
     const badges = [...document.querySelectorAll('.badge')].map((b) => b.textContent.trim());
     includes(badges.join('|'), '91%', 'best score not shown');
     includes(badges.join('|'), 'لم تبدأ بعد', 'not-started state lost');
@@ -279,13 +263,13 @@ group('HOME · course list', () => {
 
   it('shows a per-course accuracy bar only where attempts exist', () => {
     const { document, window } = boot();
-    clickCourse(document, 'acct');
+    clickCourseSection(document, window, 'db');
     startQuizByClick(document);
     document.querySelectorAll('.opt')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     ev(window, 'goHome()');
     const bars = [...document.querySelectorAll('.cc-acc')];
     eq(bars.length, 1, 'exactly one course has attempts, so one bar expected');
-    assert(bars[0].parentElement.dataset.course === 'acct', 'bar attached to the wrong course');
+    assert(bars[0].parentElement.dataset.course === 'db', 'bar attached to the wrong course');
   });
 });
 

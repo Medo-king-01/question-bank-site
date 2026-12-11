@@ -31,10 +31,12 @@ await import('./data.test.mjs');
 await import('./quiz.test.mjs');
 await import('./a11y.test.mjs');
 await import('./history.test.mjs');
+await import('./audit.test.mjs');
 await import('./search.test.mjs');
 await import('./pwa.test.mjs');
 await import('./colors.test.mjs');
 await import('./home.test.mjs');
+await import('./practical.test.mjs');
 await import('./render.test.mjs');
 
 const { run } = await import('./harness.mjs');
