@@ -187,7 +187,7 @@ def style_for(rules, classes):
     """Cascade the subset we care about for an element with these classes."""
     wanted = {"display", "grid-template-columns", "grid-column", "grid-row",
               "gap", "margin", "padding", "border", "font-size", "justify-self",
-              "align-self", "background", "color", "border-radius"}
+              "align-self", "background", "color", "border-radius", "text-align"}
     got = {}
     for sel, decls in rules:
         hit = False
@@ -444,6 +444,8 @@ def render(width, theme="light", out="preview.png"):
     stat = style_for(rules, "hm-stat")
     stat_pad_v = clamp_fn(stat.get("padding", "18px 20px").split()[0])
     stat_pad_h = clamp_fn(stat.get("padding", "18px 20px").split()[-1])
+    stat_border = first_px(stat.get("border", ""), 0.0)
+    stat_radius = first_px(stat.get("border-radius", "0px"), 0.0)
     n_size = clamp_fn(style_for(rules, "hm-stat-n").get("font-size", "27px"))
     k_size = clamp_fn(style_for(rules, "hm-stat-k").get("font-size", "12.5px"))
     s_size = clamp_fn(style_for(rules, "hm-stat-sub").get("font-size", "11.5px"))
@@ -453,7 +455,7 @@ def render(width, theme="light", out="preview.png"):
     f_key = load_font(max(9, int(k_size)))
     f_sub = load_font(max(8, int(s_size)))
     line_h = lambda f: f.size + 3
-    stat_h = stat_pad_v * 2 + line_h(f_num) + 2 + line_h(f_key) + line_h(f_sub)
+    stat_h = stat_pad_v * 2 + stat_border * 2 + line_h(f_num) + 2 + line_h(f_key) + line_h(f_sub)
 
     streak = style_for(rules, "hm-streak")
     # padding:3px 10px 3px 8px -- all four sides matter for the pill's box
@@ -569,7 +571,8 @@ def render(width, theme="light", out="preview.png"):
         x0, y0, x1, y1 = boxes_by_index[i]
         # 14px icon + 6px inline gap, then the four real paddings and borders
         bw = tw + st_left + st_right + st_border * 2 + 14 + 6
-        bx = x0 + margin_h
+        bx = (x0 + (x1 - x0 - bw) / 2 if streak.get("justify-self") == "center"
+              else x0 + margin_h)
         by = y0 + (stat_h - streak_h) / 2
         place(i, (bx, by, bx + bw, by + streak_h))
 
@@ -612,20 +615,29 @@ def render(width, theme="light", out="preview.png"):
                    text, font=f_st, fill=urgent)
             continue
 
-        d.rectangle([x0, y0, x1, y1], fill=card)
-        cx = x0 + stat_pad_h
-        d.text((cx, y0 + stat_pad_v), ["74%", "132", "3/8", "41"][i % 4],
-               font=f_num, fill=ink)
-        d.text((cx, y0 + stat_pad_v + line_h(f_num) + 2),
-               ["دقة الإجابات", "سؤال مختلف", "مقرات بدأتها", "سؤال متقن"][i % 4],
-               font=f_key, fill=ink)
-        d.text((cx, y0 + stat_pad_v + line_h(f_num) + 2 + line_h(f_key)),
-               ["41 صح من 55", "من 709", "متوسط 72%", "من 132"][i % 4],
-               font=f_sub, fill=soft)
+        d.rounded_rectangle([x0, y0, x1, y1], radius=stat_radius,
+                            fill=card, outline=line if stat_border else None,
+                            width=max(1, int(stat_border)) if stat_border else 1)
+        text_y = y0 + stat_border + stat_pad_v
+        lines = [
+            (["74%", "132", "3/8", "41"][i % 4], f_num, ink),
+            (["دقة الإجابات", "سؤال مختلف", "مقرات بدأتها", "سؤال متقن"][i % 4], f_key, ink),
+            (["41 صح من 55", "من 709", "متوسط 72%", "من 132"][i % 4], f_sub, soft),
+        ]
+        for line_index, (label, font, fill) in enumerate(lines):
+            line_width = d.textlength(label, font=font)
+            tx = (x0 + (x1 - x0 - line_width) / 2
+                  if stat.get("text-align") == "center"
+                  else x0 + stat_border + stat_pad_h)
+            ty = text_y + (line_h(f_num) + 2 if line_index else 0)
+            if line_index == 2:
+                ty += line_h(f_key)
+            d.text((tx, ty), label, font=font, fill=fill)
 
-    # grid separators, drawn from the real 1px gap/border
-    d.rectangle([margin, header, margin + content, header + grid_h + border * 2],
-                outline=line, width=1)
+    # Only paint an outer frame when the real container declares a border.
+    if border > 0:
+        d.rectangle([margin, header, margin + content, header + grid_h + border * 2],
+                    outline=line, width=max(1, int(border)))
 
     img.save(f"{ROOT}/docs/screenshots/{out}")
     return {
@@ -649,7 +661,7 @@ if __name__ == "__main__":
         print(json.dumps({"ok": not problems, "problems": problems}, indent=1))
         sys.exit(1 if problems else 0)
     os.makedirs(f"{ROOT}/docs/screenshots", exist_ok=True)
-    cases = [(1440, "light"), (768, "light"), (390, "light"),
-             (768, "dark"), (390, "dark")]
+    cases = [(1440, "light"), (768, "light"), (390, "light"), (320, "light"),
+             (768, "dark"), (390, "dark"), (320, "dark")]
     results = [render(w, t, f"home-progress-{w}-{t}.png") for w, t in cases]
     print(json.dumps(results, indent=1, ensure_ascii=False))

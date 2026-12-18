@@ -13,22 +13,38 @@
 html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 body{
-  touch-action:manipulation;
+  position:relative;isolation:isolate;touch-action:manipulation;
   font-family:"Cairo",Tahoma,sans-serif;
   background-color:var(--bg);
-  background-image:url("__GRID_BACKGROUND__"),linear-gradient(135deg,var(--bg) 0%,var(--bg2) 54%,var(--bg) 100%);
-  background-size:400px 400px,auto;
-  background-position:0 0,center;
-  background-repeat:repeat,no-repeat;
-  background-attachment:fixed,fixed;
-  animation:grid-drift 60s linear infinite;
   color:var(--ink); min-height:100vh; min-height:100dvh;
   -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
   overflow-x:hidden;
 }
-@keyframes grid-drift{
-  from{background-position:0 0,center}
-  to{background-position:400px 400px,center}
+/* Brand paper/charcoal background: subtle 28px grid, vignette, and fine grain. */
+body::before,body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1
+}
+body::before{
+  background-image:
+    linear-gradient(to right,var(--grid-line) 1px,transparent 1px),
+    linear-gradient(to bottom,var(--grid-line) 1px,transparent 1px);
+  background-size:var(--grid-size) var(--grid-size);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 35%,transparent 80%);
+  mask-image:radial-gradient(ellipse at center,#000 35%,transparent 80%);
+  animation:brand-grid-scroll 3.2s linear infinite;will-change:background-position
+}
+body::after{
+  background-image:var(--paper-noise),radial-gradient(rgba(26,23,22,.55) .55px,transparent .9px);
+  background-size:160px 160px,7px 7px;
+  opacity:.06;mix-blend-mode:multiply
+}
+[data-theme="dark"] body::after{
+  background-image:var(--paper-noise);background-size:160px 160px;
+  opacity:.05;mix-blend-mode:screen
+}
+@keyframes brand-grid-scroll{
+  from{background-position:0 0,0 0}
+  to{background-position:var(--grid-size) var(--grid-size),var(--grid-size) var(--grid-size)}
 }
 button{font-family:inherit;touch-action:manipulation}
 :where(button,a,input,select,textarea):focus-visible{outline:3px solid var(--focus);outline-offset:3px}

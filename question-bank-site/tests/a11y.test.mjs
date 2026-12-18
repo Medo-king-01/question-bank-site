@@ -66,6 +66,7 @@ group('A11Y · semantics', () => {
       assert(el, `${sel} missing`);
       assert(el.getAttribute('title') || el.textContent.trim() || el.getAttribute('aria-label'),
         `${sel} has no accessible name`);
+      if (sel === '#homeBtn') eq(el.getAttribute('aria-label'), 'الصفحة الرئيسية', 'home icon-only label');
     });
   });
 

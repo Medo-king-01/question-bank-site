@@ -13,7 +13,7 @@
 /* CACHE_VERSION is filled in at build time from a hash of the generated
  * index.html, this worker template, and the lazy practical decks/captures, so
  * shipping new content rolls the cache over automatically with no manual bump. */
-const CACHE_VERSION = 'e04609d4e27f';
+const CACHE_VERSION = 'b3df36df292b';
 const CACHE_NAME = 'question-bank-' + CACHE_VERSION;
 
 /* Everything the app needs to boot with no network. Paths are relative to the

@@ -20,7 +20,7 @@ group('DATA · question bank', () => {
     eq(data.find((c) => c.id === 'gov').title, 'اقتصاديات الخدمات العامة', 'government-services course display title');
   });
 
-  it('imports database, programming, public-economics, investment, insurance, ethics, and intermediate-accounting batches and keeps remaining courses ready', () => {
+  it('imports all eight question banks, including the complete macroeconomics batch', () => {
     const db = data.find((c) => c.id === 'db');
     const prog = data.find((c) => c.id === 'prog');
     const gov = data.find((c) => c.id === 'gov');
@@ -28,11 +28,18 @@ group('DATA · question bank', () => {
     const ins = data.find((c) => c.id === 'ins');
     const ethics = data.find((c) => c.id === 'ethics');
     const acct = data.find((c) => c.id === 'acct');
+    const macro = data.find((c) => c.id === 'macro');
     const sections = data.reduce((n, c) => n + c.sections.length, 0);
     let total = 0;
     eachQuestion(() => total++);
-    eq(total, 1337, 'imported question count');
-    eq(sections, 98, 'lecture/type sections');
+    eq(total, 1493, 'imported question count');
+    eq(sections, 117, 'lecture/type sections');
+    eq(macro.sections.length, 19, 'macroeconomics topic sections');
+    eq(macro.sections.filter((s) => s.type === 'mcq').reduce((n, s) => n + s.questions.length, 0), 87, 'macroeconomics multiple-choice count');
+    eq(macro.sections.filter((s) => s.type === 'tf').reduce((n, s) => n + s.questions.length, 0), 69, 'macroeconomics true/false count');
+    const macroTf24 = macro.sections.filter((s) => s.type === 'tf').flatMap((s) => s.questions).find((q) => q.id.endsWith('-024'));
+    eq(macroTf24.ans, true, 'macroeconomics T/F 24 follows the checked answer key on PDF page 23');
+    includes(macroTf24.note, 'صفحة 19');
     eq(db.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 127, 'database multiple-choice count');
     eq(db.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 61, 'database true/false count');
     eq(prog.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 157, 'programming multiple-choice count');
@@ -66,7 +73,7 @@ group('DATA · question bank', () => {
     const ethicsTf = ethics.sections.find((s) => s.type === 'tf').questions;
     includes(ethicsTf[0].note, 'التصحيح:');
     includes(ethicsTf[46].note, 'معلَّمة في الأصل بـ(خطأ)');
-    assert(data.filter((c) => !['db', 'prog', 'gov', 'invest', 'ins', 'ethics', 'acct'].includes(c.id)).every((c) => c.sections.length === 0), 'remaining courses should stay empty');
+    assert(data.every((c) => c.sections.length > 0), 'all eight courses should have imported question banks');
     const dbFigures = db.sections.flatMap((s) => s.questions).filter((q) => q.fig);
     eq(dbFigures.length, 11, 'questions paired with database schema image');
     assert(dbFigures.every((q) => q.fig === 'db1'), 'database questions use the schema image');
@@ -80,6 +87,13 @@ group('DATA · question bank', () => {
     ev(window, "openCourse('prog')");
     eq(document.querySelector('#secSeg'), null, 'section picker should be removed');
     includes(document.querySelector('#startBtn').textContent, '219 سؤال', 'all programming questions should be available');
+  });
+
+  it('opens the newly completed macroeconomics course with all 156 questions', () => {
+    const { window, document } = boot();
+    ev(window, "openCourse('macro')");
+    eq(document.querySelector('#secSeg'), null, 'macroeconomics section picker should be removed');
+    includes(document.querySelector('#startBtn').textContent, '156 سؤال', 'all macroeconomics questions should be available');
   });
 
   it('renders each programming flowchart beside its matching question', () => {
@@ -134,7 +148,7 @@ group('DATA · question bank', () => {
       ids.add(q.id);
     });
     eq(dupes, [], 'duplicate ids');
-    eq(ids.size, 1337, 'all imported question ids should be unique');
+    eq(ids.size, 1493, 'all imported question ids should be unique');
   });
 
   it('every mcq answer points at a real option', () => {

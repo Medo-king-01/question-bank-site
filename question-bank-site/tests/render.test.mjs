@@ -34,11 +34,39 @@ const at = (report, width, theme) => {
 };
 
 group('RENDER · home progress block', () => {
+  it('uses balanced centering without centering long reading text', () => {
+    const css = readFileSync(join(ROOT, 'src/styles/alignment.css'), 'utf8');
+    assert(/\.hm-welcome-copy[^}]*text-align:\s*center/.test(css), 'welcome copy is centered');
+    assert(/\.hm-stat\{[^}]*text-align:\s*center/.test(css), 'progress metrics are centered');
+    assert(/\.qtext[^}]*text-align:\s*right/.test(css), 'Arabic question text remains right-aligned');
+    assert(/\.pr-slide-desc[^}]*text-align:\s*right/.test(css), 'long slide copy remains readable');
+  });
+
+  it('loads the polished visual system with restrained, accessible motion', () => {
+    const css = readFileSync(join(ROOT, 'src/styles/polish.css'), 'utf8');
+    assert(/@keyframes polish-enter/.test(css), 'page entrance motion is defined');
+    assert(/@keyframes welcome-glow/.test(css), 'hero glow motion is defined');
+    assert(/prefers-reduced-motion:\s*reduce/.test(css), 'motion respects reduced-motion preference');
+    assert(/\.hm-stat:hover/.test(css) && /\.course-card:hover/.test(css),
+      'dashboard and course cards include clear hover feedback');
+  });
+
+  it('keeps the welcome card inset and header controls usable at 320px', () => {
+    const css = readFileSync(join(ROOT, 'src/styles/responsive.css'), 'utf8');
+    const template = readFileSync(join(ROOT, 'src/app_template.html'), 'utf8');
+    assert(/padding:\s*16px\s+16px\s+18px/.test(css),
+      'mobile welcome text needs horizontal inset inside its rounded card');
+    assert(/\.top\s+\.icon-btn\s+\.lbl\s*\{\s*display:\s*none\s*\}/.test(css),
+      'narrow header should switch labeled controls to compact icon buttons');
+    assert(/id="homeBtn"[^>]*aria-label="الصفحة الرئيسية"/.test(template),
+      'compact home control must keep an accessible name');
+  });
+
   it('renders every reviewed width in both themes', () => {
     const rows = renderReport();
     const wanted = [
-      [1440, 'light'], [768, 'light'], [390, 'light'],
-      [768, 'dark'], [390, 'dark'],
+      [1440, 'light'], [768, 'light'], [390, 'light'], [320, 'light'],
+      [768, 'dark'], [390, 'dark'], [320, 'dark'],
     ];
     for (const [w, t] of wanted) {
       const row = at(rows, w, t);
@@ -54,11 +82,14 @@ group('RENDER · home progress block', () => {
     }
   });
 
-  it('keeps the statistics side by side and the badge underneath at 390px', () => {
-    const row = at(renderReport(), 390, 'light');
-    eq(row.columns, 2, 'phone width must resolve to two columns');
-    eq(row.rows, 3, 'two stat rows plus the badge row');
-    eq(row.streak_below_all_stats, true, 'the badge must sit below every statistic');
+  it('keeps the statistics side by side and the badge underneath at phone widths', () => {
+    for (const width of [390, 320]) {
+      const row = at(renderReport(), width, 'light');
+      eq(row.columns, 2, `${width}px phone must resolve to two columns`);
+      eq(row.rows, 3, `${width}px phone: two stat rows plus the badge row`);
+      eq(row.streak_below_all_stats, true,
+        `${width}px phone: the badge must sit below every statistic`);
+    }
   });
 
   it('keeps four statistics in one row and the badge underneath at 768px', () => {
@@ -69,7 +100,7 @@ group('RENDER · home progress block', () => {
   });
 
   it('matches the same placement in dark mode', () => {
-    for (const width of [768, 390]) {
+    for (const width of [768, 390, 320]) {
       const light = at(renderReport(), width, 'light');
       const dark = at(renderReport(), width, 'dark');
       eq(dark.columns, light.columns, `${width}px: themes must place the same columns`);

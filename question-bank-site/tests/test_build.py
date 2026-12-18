@@ -16,18 +16,32 @@ class DataSchemaTests(unittest.TestCase):
     def setUp(self):
         self.data = json.loads((ROOT / "src/data.json").read_text(encoding="utf-8"))
 
-    def test_first_database_batch_is_valid_and_preserved(self):
-        self.assertEqual(build_site.validate_data(self.data), 407)
+    def test_all_imported_course_batches_are_valid_and_preserved(self):
+        self.assertEqual(build_site.validate_data(self.data), 1493)
         self.assertEqual(len(self.data), 8)
         courses = {course["id"]: course for course in self.data}
+        counts = {
+            cid: sum(len(section["questions"]) for section in course["sections"])
+            for cid, course in courses.items()
+        }
+        self.assertEqual(counts, {
+            "ethics": 108, "invest": 271, "acct": 139, "prog": 219,
+            "macro": 156, "gov": 120, "ins": 292, "db": 188,
+        })
+        self.assertEqual(sum(len(course["sections"]) for course in courses.values()), 117)
+        self.assertEqual(len(courses["macro"]["sections"]), 19)
+        self.assertEqual(sum(len(s["questions"]) for s in courses["macro"]["sections"] if s["type"] == "mcq"), 87)
+        self.assertEqual(sum(len(s["questions"]) for s in courses["macro"]["sections"] if s["type"] == "tf"), 69)
+        macro_q24 = next(q for s in courses["macro"]["sections"] if s["type"] == "tf" for q in s["questions"] if q["id"].endswith("-024"))
+        self.assertTrue(macro_q24["ans"], "macro T/F 24 follows the checked answer key on PDF page 23")
+        self.assertIn("صفحة 19", macro_q24["note"])
         db = courses["db"]["sections"]
         prog = courses["prog"]["sections"]
         self.assertEqual(sum(len(s["questions"]) for s in db if s["type"] == "mcq"), 127)
         self.assertEqual(sum(len(s["questions"]) for s in db if s["type"] == "tf"), 61)
         self.assertEqual(sum(len(s["questions"]) for s in prog if s["type"] == "mcq"), 157)
         self.assertEqual(sum(len(s["questions"]) for s in prog if s["type"] == "tf"), 62)
-        self.assertEqual(sum(len(c["sections"]) for c in courses.values()), 38)
-        self.assertTrue(all(not course["sections"] for cid, course in courses.items() if cid not in ("db", "prog")))
+        self.assertTrue(all(course["sections"] for course in courses.values()), "all imported courses should have question sections")
         db_figures = [q for section in db for q in section["questions"] if q.get("fig")]
         self.assertEqual(len(db_figures), 11)
         self.assertTrue(all(q["fig"] == "db1" for q in db_figures))
@@ -75,27 +89,40 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertTrue(pdf.is_file())
         self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"))
 
+    def test_macroeconomics_pdf_and_import_markdown_are_preserved(self):
+        pdf = ROOT / "sources/بنك الأسئلة اقتصاد كلى.pdf"
+        markdown = ROOT / "sources/بنك-أسئلة-اقتصاد-كلي-منظَّم-محلول.md"
+        self.assertTrue(pdf.is_file())
+        self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"))
+        text = markdown.read_text(encoding="utf-8")
+        self.assertIn("87 سؤالًا", text)
+        self.assertIn("69 سؤالًا", text)
+        self.assertIn("صفحة 23", text)
+
     def test_declared_build_sources_exist_and_are_nonempty(self):
         for relative in build_site.STYLE_SOURCES + build_site.SCRIPT_SOURCES:
             path = ROOT / "src" / relative
             self.assertTrue(path.is_file(), relative)
             self.assertTrue(path.read_text(encoding="utf-8").strip(), relative)
-        for relative in (*build_site.FONT_SOURCES, build_site.GRID_SOURCE):
+        for relative in build_site.FONT_SOURCES:
             self.assertTrue((ROOT / "src" / relative).is_file(), relative)
 
-    def test_local_fonts_and_grid_are_embeddable_assets(self):
+    def test_local_fonts_are_embeddable_assets(self):
         self.assertTrue(build_site.asset_data_uri(build_site.FONT_SOURCES[0], "font/woff2", b"wOF2").startswith("data:font/woff2;base64,"))
-        self.assertTrue(build_site.asset_data_uri(build_site.GRID_SOURCE, "image/svg+xml", b"<svg").startswith("data:image/svg+xml;base64,"))
-        grid = (ROOT / "src" / build_site.GRID_SOURCE).read_text(encoding="utf-8")
+
+    def test_brand_background_matches_light_dark_grid_and_motion_design(self):
         base = (ROOT / "src/styles/base.css").read_text(encoding="utf-8")
-        self.assertIn('stroke-width="1.5"', grid)
-        self.assertNotIn("radialGradient", grid)
-        self.assertNotIn("<mask", grid)
-        self.assertIn('url("__GRID_BACKGROUND__")', base)
-        self.assertIn("linear-gradient(135deg", base)
-        self.assertIn("animation:grid-drift 60s linear infinite", base)
-        self.assertIn("to{background-position:400px 400px,center}", base)
-        self.assertIn("@media (prefers-reduced-motion: reduce)", (ROOT / "src/styles/responsive.css").read_text(encoding="utf-8"))
+        tokens = (ROOT / "src/styles/tokens.css").read_text(encoding="utf-8")
+        responsive = (ROOT / "src/styles/responsive.css").read_text(encoding="utf-8")
+        self.assertIn("--grid-size:28px", tokens)
+        self.assertIn("--grid-line:rgba(26,23,22,.13)", tokens)
+        self.assertIn("--grid-line:rgba(236,235,235,.13)", tokens)
+        self.assertIn("body::before,body::after", base)
+        self.assertIn("radial-gradient(ellipse at center,#000 35%,transparent 80%)", base)
+        self.assertIn("animation:brand-grid-scroll 3.2s linear infinite", base)
+        self.assertIn("background-image:var(--paper-noise)", base)
+        self.assertIn("body::before{animation:none !important}", responsive)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", responsive)
 
     def test_bundle_stays_a_classic_script_with_explicit_order(self):
         source = build_site.bundle_sources(build_site.SCRIPT_SOURCES, kind="JavaScript")
@@ -128,7 +155,7 @@ class SourceLayoutTests(unittest.TestCase):
             self.assertTrue(path.is_file(), path.name)
             self.assertEqual(path.read_text(encoding="utf-8"), generated)
             self.assertTrue(generated.startswith("/* Generated by scripts/build_site.py"))
-        self.assertLess((ROOT / "index.html").stat().st_size, 900 * 1024)
+        self.assertLess((ROOT / "index.html").stat().st_size, 1200 * 1024)
 
     def test_cache_version_covers_shell_worker_and_every_lazy_payload(self):
         with tempfile.TemporaryDirectory() as folder:

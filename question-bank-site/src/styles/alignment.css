@@ -1,0 +1,71 @@
+/* Balanced centered composition: center short labels and focal elements, while
+   keeping long Arabic reading text (questions, explanations, paragraphs) RTL. */
+
+/* Home hero and its compact facts become the visual anchor. */
+.hm-welcome-copy{display:flex;flex-direction:column;align-items:center;text-align:center}
+.hm-lede{margin-inline:auto}
+.hm-title:after{margin-inline:auto;transform-origin:center}
+.hm-welcome:before{
+  inset-inline-start:auto;inset-block:auto 0;left:50%;width:58px;height:4px;
+  transform:translateX(-50%);border-radius:0 0 99px 99px
+}
+.hm-facts{justify-content:center}
+.hm-fact{text-align:center;align-items:center}
+.hm-resume-body{text-align:center}
+.hm-resume-bar{margin-inline:auto}
+.hm-resume-acts{justify-content:center}
+.hm-review-copy{text-align:center}
+.hm-review-sub{text-align:right}
+.hm-stat{align-items:center;text-align:center}
+.hm-streak{justify-self:center}
+.hm-section-head{text-align:center}
+.hm-h2{justify-content:center}
+.hm-h2:after{display:none}
+.hm-h2-sub{margin-inline:auto}
+.hm-course-group .grid{justify-items:stretch}
+.course-card{text-align:center}
+.cc-head{flex-direction:column;justify-content:center;gap:8px}
+.cc-title{text-align:center}
+.cc-meta,.cc-stats,.cc-foot{justify-content:center}
+.cc-foot{gap:12px}
+.hm-specialty-picker h2,.hm-specialty-picker p{text-align:center;margin-inline:auto}
+.hm-specialty-picker p{max-width:58ch;text-align:right}
+.hm-specialty-choice{flex-direction:column;justify-content:center;text-align:center}
+.hm-specialty-choice-copy{align-items:center}
+.hm-specialty-choice .hm-specialty-arrow{line-height:1}
+.hm-specialty-switch{flex-direction:column;justify-content:center;text-align:center}
+.hm-specialty-current{text-align:center}
+.hm-specialty-switch .ghost-btn{align-self:center}
+
+/* Course and analytics headings: centered focal line, readable supporting copy. */
+#courseTitle{justify-content:center;flex-wrap:wrap;text-align:center}
+#app>div[style*="padding-top:22px"]>p{text-align:center}
+.setup h2,.setup>.sub,.setup>.label{text-align:center}
+.exam-settings{justify-content:center}
+.exam-setting label{text-align:center}
+.an-page-head{display:flex;flex-direction:column;align-items:center;text-align:center}
+.an-kicker{margin-inline:auto}
+.an-page-desc{max-width:68ch;margin-inline:auto;text-align:right}
+.tabs{justify-content:center}
+.an-card{text-align:center}
+.an-panel>h3,.an-panel>.hint{text-align:center}
+.an-empty{text-align:center}
+.pr-hero-copy{text-align:center}
+.pr-hero h1,.pr-deck-card h3,.pr-deck-subtitle{text-align:center}
+.pr-hero-lede{margin-inline:auto;text-align:right}
+.pr-deck-head{justify-content:center}
+
+/* Reading surfaces remain intentionally right-aligned for Arabic legibility. */
+.qtext,.rev-q,.rev-line,.pr-slide-title,.pr-slide-desc,.pr-source,.pr-deck-desc{
+  text-align:right
+}
+.qtext{margin-inline:auto}
+.rtitle,.rsub{text-align:center}
+
+@media(max-width:620px){
+  .hm-welcome-copy{width:100%}
+  .hm-lede{max-width:42ch}
+  .hm-resume-acts{justify-content:center}
+  .hm-specialty-choice{min-height:0}
+  #courseTitle{font-size:clamp(21px,6vw,26px)!important}
+}

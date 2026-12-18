@@ -1,0 +1,185 @@
+/* Premium visual pass: crisp surfaces, warm accent light, and restrained motion. */
+:root{
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-soft:cubic-bezier(.2,.75,.25,1);
+}
+
+/* Quiet glass chrome keeps navigation legible over the paper grid. */
+.top{
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  box-shadow:0 8px 24px rgba(26,23,22,.045);
+  transition:background .25s ease,border-color .25s ease,box-shadow .25s ease
+}
+[data-theme="dark"] .top{box-shadow:0 8px 26px rgba(0,0,0,.18)}
+.brand .logo{transition:transform .28s var(--ease-out),box-shadow .28s ease}
+.brand:hover .logo{transform:rotate(-7deg) scale(1.06);box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 34%,transparent)}
+.icon-btn,.ghost-btn,.seg button,.tabs button{
+  transition:transform .2s var(--ease-out),background .2s ease,color .2s ease,
+    border-color .2s ease,box-shadow .2s ease
+}
+.icon-btn:hover,.ghost-btn:hover,.seg button:hover,.tabs button:hover{transform:translateY(-2px)}
+.icon-btn:active,.ghost-btn:active,.seg button:active,.tabs button:active,.primary:active{
+  transform:translateY(0) scale(.975)
+}
+
+/* The welcome panel leads with one clear action and an understated brand glow. */
+.hm-welcome{
+  border-color:color-mix(in srgb,var(--accent) 18%,var(--line-soft));
+  background:
+    radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 52%),
+    linear-gradient(135deg,color-mix(in srgb,var(--card) 97%,white),var(--card) 62%,color-mix(in srgb,var(--bg) 72%,var(--card)));
+  box-shadow:var(--shadow),inset 0 1px 0 color-mix(in srgb,white 58%,transparent);
+  animation:polish-enter .62s var(--ease-out) both
+}
+[data-theme="dark"] .hm-welcome{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.035)}
+.hm-welcome:before{
+  content:"";position:absolute;z-index:0;inset-block:24px;inset-inline-start:0;
+  width:4px;border-radius:0 99px 99px 0;background:linear-gradient(180deg,var(--accent-fill),var(--accent));
+  box-shadow:0 0 18px color-mix(in srgb,var(--accent) 34%,transparent);pointer-events:none
+}
+.hm-welcome:after{
+  z-index:0;opacity:.8;animation:welcome-glow 8s ease-in-out infinite alternate
+}
+.hm-eyebrow{
+  border-color:color-mix(in srgb,var(--accent) 23%,var(--line-soft));
+  background:color-mix(in srgb,var(--accent-soft) 68%,var(--card));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24)
+}
+.hm-title{letter-spacing:-.6px}
+.hm-title:after{
+  content:"";display:block;width:46px;height:3px;margin-top:13px;border-radius:9px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-fill));
+  transform-origin:right center;animation:accent-draw .7s .2s var(--ease-out) both
+}
+.hm-fact{
+  border-color:color-mix(in srgb,var(--accent) 14%,var(--line-soft));
+  background:color-mix(in srgb,var(--card) 82%,transparent);
+  box-shadow:0 4px 14px rgba(26,23,22,.035);
+  transition:transform .22s var(--ease-out),border-color .22s ease,box-shadow .22s ease
+}
+.hm-fact:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 38%,var(--line));box-shadow:var(--shadow-sm)}
+
+/* Separate progress tiles read like a dashboard, instead of a single table. */
+.hm-resume{
+  border-color:color-mix(in srgb,var(--accent) 52%,var(--line));
+  background:linear-gradient(115deg,color-mix(in srgb,var(--accent-soft) 84%,var(--card)),var(--accent-soft));
+  box-shadow:var(--shadow-sm);animation:polish-enter .55s .06s var(--ease-out) both
+}
+.hm-resume-ic{box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 18%,transparent)}
+.hm-resume-acts .primary{box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 22%,transparent)}
+.hm-progress{
+  gap:10px;background:transparent;border:0;border-radius:0;overflow:visible;
+  animation:polish-enter .55s .11s var(--ease-out) both
+}
+.hm-stat{
+  min-width:0;border:1px solid var(--line-soft);border-radius:18px;
+  box-shadow:var(--shadow-sm);
+  transition:transform .22s var(--ease-out),border-color .22s ease,box-shadow .22s ease
+}
+.hm-stat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 34%,var(--line));box-shadow:var(--shadow)}
+.hm-stat-n{color:var(--accent-text)}
+.hm-streak{margin:2px 0 0;box-shadow:0 5px 14px color-mix(in srgb,var(--urgent) 10%,transparent)}
+.hm-review{
+  position:relative;overflow:hidden;border-radius:22px;
+  background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--bg2) 28%,var(--card)));
+  box-shadow:var(--shadow-sm);animation:polish-enter .55s .16s var(--ease-out) both
+}
+.hm-review:before{
+  content:"";position:absolute;inset-block:18px;inset-inline-start:0;width:3px;border-radius:99px;
+  background:var(--accent);opacity:.45
+}
+.hm-review.is-due:before{opacity:1;box-shadow:0 0 16px color-mix(in srgb,var(--accent) 38%,transparent)}
+.hm-review-ic{box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+
+/* Clear section hierarchy and tactile course cards. */
+.hm-course-group{animation:polish-enter .55s .2s var(--ease-out) both}
+.hm-section-head{margin-bottom:17px}
+.hm-h2{gap:12px}
+.hm-h2:before{
+  content:"";display:block;flex:0 0 4px;height:20px;border-radius:99px;
+  background:linear-gradient(180deg,var(--accent),var(--accent-fill))
+}
+.hm-h2:after{opacity:.75}
+.course-card{
+  border-color:color-mix(in srgb,var(--line-soft) 82%,transparent);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--card) 96%,white),var(--card) 65%,color-mix(in srgb,var(--bg2) 24%,var(--card)));
+  transition:transform .28s var(--ease-out),border-color .24s ease,box-shadow .28s ease,background .24s ease;
+  animation:polish-enter .48s var(--ease-out) both
+}
+[data-theme="dark"] .course-card{background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--card) 78%,var(--bg)))}
+.hm-course-group .course-card:nth-child(2){animation-delay:45ms}
+.hm-course-group .course-card:nth-child(3){animation-delay:90ms}
+.hm-course-group .course-card:nth-child(4){animation-delay:135ms}
+.hm-course-group .course-card:nth-child(5){animation-delay:180ms}
+.hm-course-group .course-card:nth-child(6){animation-delay:225ms}
+.course-card:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--c,var(--accent)) 48%,var(--line))}
+.cc-emoji{transition:transform .28s var(--ease-out),box-shadow .28s ease}
+.course-card:hover .cc-emoji{transform:rotate(-5deg) scale(1.07);box-shadow:0 6px 15px color-mix(in srgb,var(--c,var(--accent)) 16%,transparent)}
+.go{transition:gap .2s var(--ease-out),color .2s ease}
+.course-card:hover .go{gap:10px}
+.hm-specialty-choice{transition:transform .24s var(--ease-out),border-color .2s ease,background .2s ease,box-shadow .24s ease}
+.hm-specialty-choice-no{transition:transform .25s var(--ease-out),background .2s ease}
+.hm-specialty-choice:hover .hm-specialty-choice-no{transform:scale(1.08) rotate(-4deg)}
+.hm-specialty-picker{box-shadow:var(--shadow);animation:polish-enter .58s var(--ease-out) both}
+
+/* Study/analytics panels get the same calm depth and generous focus treatment. */
+.setup,.result,.an-panel,.pr-help,.footer-card{
+  border-color:color-mix(in srgb,var(--line) 76%,transparent);
+  box-shadow:var(--shadow-sm)
+}
+.setup{position:relative;overflow:hidden;animation:polish-enter .45s var(--ease-out) both}
+.setup:before{
+  content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;
+  background:linear-gradient(180deg,var(--accent),transparent 85%);opacity:.72
+}
+.modecard{transition:transform .22s var(--ease-out),border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.modecard:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm)}
+.seg button.sel,.tabs button.sel{box-shadow:0 4px 13px color-mix(in srgb,var(--accent) 20%,transparent)}
+.primary{
+  position:relative;isolation:isolate;overflow:hidden;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 22%,transparent);
+  transition:transform .22s var(--ease-out),background .2s ease,color .2s ease,box-shadow .22s ease
+}
+.primary:after{
+  content:"";position:absolute;z-index:-1;inset:-60% auto -60% -42%;width:28%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+  transform:translateX(-180%) skewX(-18deg);transition:transform .55s var(--ease-out);pointer-events:none
+}
+.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 26px color-mix(in srgb,var(--accent) 28%,transparent)}
+.primary:hover:not(:disabled):after{transform:translateX(650%) skewX(-18deg)}
+.primary:disabled{box-shadow:none}
+.ghost-btn:hover{box-shadow:var(--shadow-sm)}
+.q,.an-panel,.pr-help,.result{border-radius:22px}
+.an-card{transition:transform .22s var(--ease-out),border-color .2s ease,box-shadow .22s ease}
+.an-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.footer-card{transition:transform .25s var(--ease-out),box-shadow .25s ease}
+.footer-card:hover{box-shadow:var(--shadow)}
+.social-link{transition:transform .22s var(--ease-out),border-color .2s ease,background .2s ease,color .2s ease}
+
+@keyframes polish-enter{
+  from{opacity:0;transform:translateY(12px) scale(.992)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes welcome-glow{
+  from{transform:translate3d(0,0,0) scale(.96);opacity:.62}
+  to{transform:translate3d(-18px,10px,0) scale(1.04);opacity:.95}
+}
+@keyframes accent-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+@media(max-width:620px){
+  .hm-welcome:before{inset-block:16px}
+  .hm-progress{gap:8px}
+  .hm-stat{border-radius:15px}
+  .hm-fact{min-width:0;padding:9px 11px}
+  .hm-review:before{inset-block:14px}
+  .course-card:hover,.hm-specialty-choice:hover,.hm-stat:hover{transform:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .hm-welcome,.hm-resume,.hm-progress,.hm-review,.hm-course-group,.course-card,.hm-specialty-picker,.setup{
+    animation:none!important;opacity:1;transform:none
+  }
+  .hm-welcome:after{animation:none!important}
+  .hm-title:after{animation:none!important;transform:none}
+  .primary:after{display:none}
+  .brand:hover .logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
+}
