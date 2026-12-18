@@ -129,7 +129,7 @@ group('AUDIT · scores, mastery, and damaged storage', () => {
   it('does not promise unavailable study or count hidden MIS banks in Commerce', () => {
     const {window, document} = boot({seed:{'qb.specialty':'commerce', 'qb.best':{db:90, prog:80}}});
     /* gov, invest, and ins are shared electives carrying questions; db/prog MIS banks stay hidden */
-    eq([...document.querySelectorAll('.hm-stat-n')][2].textContent.trim(), '0/3');
+    eq([...document.querySelectorAll('.hm-stat-n')][2].textContent.trim(), '0/5');
     includes(document.querySelector('.hm-lede').textContent, 'ابدأ بمقرر');
     /* a commerce catalogue with nothing imported yet still promises future tests */
     const empty = ev(window, `nextStepLine(computeAnalytics(), masterySummary(Date.now()), 0, {}, [], true)`);

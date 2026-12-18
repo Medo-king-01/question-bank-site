@@ -17,19 +17,22 @@ group('DATA · question bank', () => {
     eq(data.length, 8, 'course count');
     const ids = data.map((c) => c.id);
     eq(ids, ['ethics', 'invest', 'acct', 'prog', 'macro', 'gov', 'ins', 'db'], 'course ids/order');
+    eq(data.find((c) => c.id === 'gov').title, 'اقتصاديات الخدمات العامة', 'government-services course display title');
   });
 
-  it('imports database, programming, public-economics, investment, and insurance batches and keeps remaining courses ready', () => {
+  it('imports database, programming, public-economics, investment, insurance, ethics, and intermediate-accounting batches and keeps remaining courses ready', () => {
     const db = data.find((c) => c.id === 'db');
     const prog = data.find((c) => c.id === 'prog');
     const gov = data.find((c) => c.id === 'gov');
     const invest = data.find((c) => c.id === 'invest');
     const ins = data.find((c) => c.id === 'ins');
+    const ethics = data.find((c) => c.id === 'ethics');
+    const acct = data.find((c) => c.id === 'acct');
     const sections = data.reduce((n, c) => n + c.sections.length, 0);
     let total = 0;
     eachQuestion(() => total++);
-    eq(total, 1090, 'imported question count');
-    eq(sections, 77, 'lecture/type sections');
+    eq(total, 1337, 'imported question count');
+    eq(sections, 98, 'lecture/type sections');
     eq(db.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 127, 'database multiple-choice count');
     eq(db.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 61, 'database true/false count');
     eq(prog.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 157, 'programming multiple-choice count');
@@ -50,7 +53,20 @@ group('DATA · question bank', () => {
     eq(ins.sections.filter((s) => s.type === 'mcq').map((s) => s.questions.length), [20,11,17,26,16,22,19,8,7], 'insurance MCQ group sizes');
     eq(ins.sections.filter((s) => s.type === 'tf').map((s) => s.questions.length), [21,28,17,15,22,11,4,13,9,6], 'insurance true/false group sizes');
     eq(ins.sections.reduce((n, s) => n + s.questions.length, 0), 292, 'insurance total');
-    assert(data.filter((c) => !['db', 'prog', 'gov', 'invest', 'ins'].includes(c.id)).every((c) => c.sections.length === 0), 'remaining courses should stay empty');
+    eq(ethics.sections.length, 5, 'ethics MCQ topics and true/false section');
+    eq(ethics.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 56, 'ethics multiple-choice count');
+    eq(ethics.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 52, 'ethics true/false count');
+    eq(acct.sections.length, 16, 'intermediate accounting topic sections');
+    eq(acct.sections.filter((s) => s.type === 'mcq').map((s) => s.questions.length), [9,8,10,8,4,9,15,6,5], 'accounting MCQ group sizes');
+    eq(acct.sections.filter((s) => s.type === 'tf').map((s) => s.questions.length), [13,14,10,11,7,5,5], 'accounting true/false group sizes');
+    eq(acct.sections.reduce((n, s) => n + s.questions.length, 0), 139, 'accounting total');
+    const acctQuestions = acct.sections.flatMap((s) => s.questions);
+    eq(acctQuestions.filter((q) => q.note?.includes('التصحيح:')).length, 33, 'accounting true/false corrections retained');
+    includes(acctQuestions.find((q) => q.id === 'acct-acct-t9-mcq-070').note, 'لم تُظلَّل إجابته في ملف الأصل');
+    const ethicsTf = ethics.sections.find((s) => s.type === 'tf').questions;
+    includes(ethicsTf[0].note, 'التصحيح:');
+    includes(ethicsTf[46].note, 'معلَّمة في الأصل بـ(خطأ)');
+    assert(data.filter((c) => !['db', 'prog', 'gov', 'invest', 'ins', 'ethics', 'acct'].includes(c.id)).every((c) => c.sections.length === 0), 'remaining courses should stay empty');
     const dbFigures = db.sections.flatMap((s) => s.questions).filter((q) => q.fig);
     eq(dbFigures.length, 11, 'questions paired with database schema image');
     assert(dbFigures.every((q) => q.fig === 'db1'), 'database questions use the schema image');
@@ -118,7 +134,7 @@ group('DATA · question bank', () => {
       ids.add(q.id);
     });
     eq(dupes, [], 'duplicate ids');
-    eq(ids.size, 1090, 'all imported question ids should be unique');
+    eq(ids.size, 1337, 'all imported question ids should be unique');
   });
 
   it('every mcq answer points at a real option', () => {

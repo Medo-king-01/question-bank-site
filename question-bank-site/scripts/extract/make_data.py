@@ -362,7 +362,7 @@ def build_all():
     gov = [{'q': q, 'options': o, 'ans': a} for q, o, a in GOV_MCQ]
     gov_tf = [{'q': q, 'ans': a} for q, a in GOV_TF]
     courses.append({
-        'id': 'gov', 'title': 'اقتصاديات الخدمات الحكومية', 'emoji': '🏛️', 'color': '#5f1f1d',
+        'id': 'gov', 'title': 'اقتصاديات الخدمات العامة', 'emoji': '🏛️', 'color': '#5f1f1d',
         'sections': [
             {'id': 'mcq', 'title': 'اختيار الإجابة المناسبة', 'type': 'mcq', 'questions': gov},
             {'id': 'tf', 'title': 'ضع علامة (✓) أمام العبارات الصحيحة أو (×) أمام الخاطئة', 'type': 'tf', 'questions': gov_tf},

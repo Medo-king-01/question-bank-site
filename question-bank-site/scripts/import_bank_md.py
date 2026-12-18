@@ -174,7 +174,7 @@ def parse_mcq(part: str) -> list[dict]:
     current_group = None
     i = 0
     while i < len(lines):
-        heading = re.match(r"^###\s+(المجموعة\s+.+)$", lines[i].strip())
+        heading = re.match(r"^###\s+(.+)$", lines[i].strip())
         if heading:
             current_group = heading.group(1).strip()
         m = Q_START_RE.match(lines[i])
@@ -201,9 +201,10 @@ def parse_mcq(part: str) -> list[dict]:
             i += 1
         ans_letter = ans_text = None
         source = None
+        annotations = []
         while i < len(lines) and not Q_START_RE.match(lines[i]):
             line = lines[i].strip()
-            heading = re.match(r"^###\s+(المجموعة\s+.+)$", line)
+            heading = re.match(r"^###\s+(.+)$", line)
             if heading:
                 current_group = heading.group(1).strip()
             am = MCQ_ANS_RE.match(line)
@@ -213,6 +214,10 @@ def parse_mcq(part: str) -> list[dict]:
             sm = SOURCE_RE.match(line)
             if sm:
                 source = sm.group(1).strip()
+            if line.startswith(">"):
+                annotation = re.sub(r"\*\*|`", "", line.lstrip("> ")).strip()
+                if annotation:
+                    annotations.append(annotation)
             if line.startswith("## "):
                 break
             i += 1
@@ -238,6 +243,7 @@ def parse_mcq(part: str) -> list[dict]:
                 "ans_letter": ans_letter,
                 "ans_text": ans_text,
                 "note_source": source,
+                "note_extra": " ".join(annotations) or None,
             }
         )
     return questions
@@ -249,7 +255,7 @@ def parse_tf(part: str) -> list[dict]:
     current_group = None
     i = 0
     while i < len(lines):
-        heading = re.match(r"^###\s+(المجموعة\s+.+)$", lines[i].strip())
+        heading = re.match(r"^###\s+(.+)$", lines[i].strip())
         if heading:
             current_group = heading.group(1).strip()
         m = Q_START_RE.match(lines[i])
@@ -267,9 +273,10 @@ def parse_tf(part: str) -> list[dict]:
             i += 1
         ans = None
         source = None
+        annotations = []
         while i < len(lines) and not Q_START_RE.match(lines[i]):
             line = lines[i].strip()
-            heading = re.match(r"^###\s+(المجموعة\s+.+)$", line)
+            heading = re.match(r"^###\s+(.+)$", line)
             if heading:
                 current_group = heading.group(1).strip()
             am = TF_ANS_RE.match(line)
@@ -278,6 +285,10 @@ def parse_tf(part: str) -> list[dict]:
             sm = SOURCE_RE.match(line)
             if sm:
                 source = sm.group(1).strip()
+            if line.startswith(">"):
+                annotation = re.sub(r"\*\*|`", "", line.lstrip("> ")).strip()
+                if annotation:
+                    annotations.append(annotation)
             if line.startswith("## "):
                 break
             i += 1
@@ -288,6 +299,7 @@ def parse_tf(part: str) -> list[dict]:
                 "q": strip_point_mark(" ".join(p for p in (s.strip() for s in stem_parts) if p)),
                 "ans": ans,
                 "note_source": source,
+                "note_extra": " ".join(annotations) or None,
             }
         )
     return questions
@@ -300,19 +312,25 @@ def build_sections(course_id: str, axes, mcq: list[dict], tf: list[dict]):
     # Banks may either number questions continuously with an index table, or
     # restart numbering at each explicit "### المجموعة" heading. Preserve the
     # source group boundaries when present; otherwise use the index ranges.
-    grouped = bool(mcq or tf) and all(q.get("group") for q in (*mcq, *tf))
+    grouped = any(q.get("group") for q in (*mcq, *tf))
     buckets = []  # (title, mcq_slice, tf_slice)
     if grouped:
         for kind, items in (("mcq", mcq), ("tf", tf)):
             ordered_groups: dict[str, list[dict]] = {}
             for q in items:
-                ordered_groups.setdefault(q["group"], []).append(q)
+                ordered_groups.setdefault(q.get("group") or "البنك كاملًا", []).append(q)
+            flat_nums = [q["num"] for q in items]
+            globally_numbered = flat_nums == list(range(1, len(items) + 1))
+            locally_numbered = all(
+                [q["num"] for q in group_items] == list(range(1, len(group_items) + 1))
+                for group_items in ordered_groups.values()
+            )
+            if not globally_numbered and not locally_numbered:
+                problems.append(
+                    f"{kind}: question numbering is neither continuous across the bank "
+                    "nor restarted cleanly within each group"
+                )
             for raw_title, group_items in ordered_groups.items():
-                nums = [q["num"] for q in group_items]
-                if nums != list(range(1, len(nums) + 1)):
-                    problems.append(
-                        f"{kind} {raw_title}: numbers are not contiguous 1..N: {nums}"
-                    )
                 title = re.sub(r"^المجموعة\s+[^:：]+[:：]\s*", "", raw_title).strip()
                 buckets.append((title or raw_title, group_items if kind == "mcq" else [],
                                 group_items if kind == "tf" else []))
@@ -366,6 +384,8 @@ def build_sections(course_id: str, axes, mcq: list[dict], tf: list[dict]):
                     note = q["note_source"]
                     if not note.startswith("المصدر"):
                         note = f"المصدر: {note}"
+                if q.get("note_extra"):
+                    note = f"{q['note_extra']} — {note}" if note else q["note_extra"]
                 entry: dict = {"id": qid, "q": q["q"]}
                 if stype == "mcq":
                     entry["options"] = q["options"]
