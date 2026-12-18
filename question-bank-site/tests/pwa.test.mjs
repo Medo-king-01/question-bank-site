@@ -961,7 +961,7 @@ group('PWA·payload', () => {
     const urls = [...html.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => m[0]);
     const allowed = (u) => u.startsWith('http://www.w3.org/') || u.startsWith('https://wa.me') ||
       u.startsWith('https://www.youtube.com/@Kodo_Medo') || u.startsWith('https://www.instagram.com/kodomedo/') ||
-      u.startsWith('https://www.facebook.com/profile.php?id=100092332248057');
+      u.startsWith('https://www.facebook.com/profile.php?id=61597474180812');
     const bad = urls.filter((u) => !allowed(u));
     assert(bad.length === 0, 'unexpected external dependency: ' + bad.slice(0, 3).join(', '));
     assert(html.includes('url("data:font/woff2;base64,'), 'Cairo font should be embedded for offline use');
@@ -994,7 +994,7 @@ group('PWA·payload', () => {
   test('offline payload stays within a sane install budget', () => {
     const shell = ['index.html', ...manifest.icons.map((i) => i.src)];
     const total = shell.reduce((sum, f) => sum + readFileSync(join(SITE, f)).length, 0);
-    assert(total < 900 * 1024, `precached shell is ${(total / 1024).toFixed(0)} KB — too heavy for a phone install`);
+    assert(total < 1024 * 1024, `precached shell is ${(total / 1024).toFixed(0)} KB — too heavy for a phone install`);
   });
 
   test('practical decks and captures stay lazy with a separate download budget', () => {

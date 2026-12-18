@@ -19,19 +19,38 @@ group('DATA · question bank', () => {
     eq(ids, ['ethics', 'invest', 'acct', 'prog', 'macro', 'gov', 'ins', 'db'], 'course ids/order');
   });
 
-  it('imports database and programming batches and keeps remaining courses ready', () => {
+  it('imports database, programming, public-economics, investment, and insurance batches and keeps remaining courses ready', () => {
     const db = data.find((c) => c.id === 'db');
     const prog = data.find((c) => c.id === 'prog');
+    const gov = data.find((c) => c.id === 'gov');
+    const invest = data.find((c) => c.id === 'invest');
+    const ins = data.find((c) => c.id === 'ins');
     const sections = data.reduce((n, c) => n + c.sections.length, 0);
     let total = 0;
     eachQuestion(() => total++);
-    eq(total, 407, 'imported question count');
-    eq(sections, 38, 'lecture/type sections');
+    eq(total, 1090, 'imported question count');
+    eq(sections, 77, 'lecture/type sections');
     eq(db.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 127, 'database multiple-choice count');
     eq(db.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 61, 'database true/false count');
     eq(prog.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 157, 'programming multiple-choice count');
     eq(prog.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 62, 'programming true/false count');
-    assert(data.filter((c) => !['db', 'prog'].includes(c.id)).every((c) => c.sections.length === 0), 'remaining courses should stay empty');
+    eq(gov.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 60, 'public-economics multiple-choice count');
+    eq(gov.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 60, 'public-economics true/false count');
+    eq(invest.sections.length, 12, 'investment sections');
+    eq(invest.sections.reduce((n, s) => n + (s.type === 'mcq' ? s.questions.length : 0), 0), 104, 'investment multiple-choice count');
+    eq(invest.sections.reduce((n, s) => n + (s.type === 'tf' ? s.questions.length : 0), 0), 167, 'investment true/false count');
+    const investQuestions = invest.sections.flatMap((s) => s.questions);
+    assert(investQuestions.every((q) => !/\[\s*\d+\s*\]\s*$/.test(q.q)), 'point-allocation labels should not appear at question ends');
+    assert(investQuestions.every((q) => (q.options || []).every((o) => !/\[\s*\d+\s*\]\s*$/.test(o))), 'point-allocation labels should not appear in options');
+    assert(investQuestions.every((q) => (q.options || []).every((o) => !/[ء-ي][ًٌٍَُِّْ]*\s+[اة][ًٌٍَُِّْ]*$/.test(o))), 'final alef should remain attached to its word in options');
+    const generatedOptions = investQuestions.find((q) => q.id === 'invest-invest-t3-mcq-058');
+    eq(generatedOptions.options.length, 4, 'investment question 58 includes options');
+    includes(generatedOptions.note, 'الخيارات الخاطئة مقترحة وليست واردة في PDF');
+    eq(ins.sections.length, 19, 'insurance sections across its separate MCQ and true/false groups');
+    eq(ins.sections.filter((s) => s.type === 'mcq').map((s) => s.questions.length), [20,11,17,26,16,22,19,8,7], 'insurance MCQ group sizes');
+    eq(ins.sections.filter((s) => s.type === 'tf').map((s) => s.questions.length), [21,28,17,15,22,11,4,13,9,6], 'insurance true/false group sizes');
+    eq(ins.sections.reduce((n, s) => n + s.questions.length, 0), 292, 'insurance total');
+    assert(data.filter((c) => !['db', 'prog', 'gov', 'invest', 'ins'].includes(c.id)).every((c) => c.sections.length === 0), 'remaining courses should stay empty');
     const dbFigures = db.sections.flatMap((s) => s.questions).filter((q) => q.fig);
     eq(dbFigures.length, 11, 'questions paired with database schema image');
     assert(dbFigures.every((q) => q.fig === 'db1'), 'database questions use the schema image');
@@ -99,7 +118,7 @@ group('DATA · question bank', () => {
       ids.add(q.id);
     });
     eq(dupes, [], 'duplicate ids');
-    eq(ids.size, 407, 'all imported question ids should be unique');
+    eq(ids.size, 1090, 'all imported question ids should be unique');
   });
 
   it('every mcq answer points at a real option', () => {
