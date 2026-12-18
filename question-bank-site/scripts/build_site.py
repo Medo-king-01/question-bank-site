@@ -34,6 +34,8 @@ STYLE_SOURCES = (
     "styles/practical.css",
     "styles/shell.css",
     "styles/responsive.css",
+    "styles/polish.css",
+    "styles/alignment.css",
 )
 SCRIPT_SOURCES = (
     "js/00-core.js",
@@ -49,7 +51,6 @@ SCRIPT_SOURCES = (
 )
 FIGURE_KEYS = ("1", "2", "3", "db1")
 FONT_SOURCES = ("fonts/cairo-arabic.woff2", "fonts/cairo-latin.woff2")
-GRID_SOURCE = "patterns/vignette-grid.svg"
 # Heavy lab captures are deliberately lazy-loaded instead of inflating the
 # installable shell. The JSON is canonical; build emits one classic script per
 # deck inside src/, which GitHub Pages already publishes and the SW caches on use.
@@ -360,7 +361,6 @@ def main() -> int:
 
     template = read_text(SRC / "app_template.html")
     css = bundle_sources(STYLE_SOURCES, kind="CSS")
-    css = replace_once(css, "__GRID_BACKGROUND__", asset_data_uri(GRID_SOURCE, "image/svg+xml", b"<svg"))
     css = replace_once(css, "__CAIRO_ARABIC_FONT__", asset_data_uri(FONT_SOURCES[0], "font/woff2", b"wOF2"))
     css = replace_once(css, "__CAIRO_LATIN_FONT__", asset_data_uri(FONT_SOURCES[1], "font/woff2", b"wOF2"))
     js = bundle_sources(SCRIPT_SOURCES, kind="JavaScript")

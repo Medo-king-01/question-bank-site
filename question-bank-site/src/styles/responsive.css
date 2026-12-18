@@ -15,7 +15,7 @@
 @media(max-width:620px){
   .hm-welcome{
     grid-template-columns:1fr;align-items:center;
-    gap:14px;padding:16px 0 18px
+    gap:14px;padding:16px 16px 18px
   }
   .hm-specialty-options{grid-template-columns:1fr}
   .hm-specialty-switch{align-items:flex-start;flex-direction:column}
@@ -49,6 +49,11 @@
 }
 
 @media(max-width:380px){
+  /* Keep the sticky header inside narrow 320px viewports: icon-only controls
+     retain explicit accessible names through their aria-labels. */
+  .top .inner{gap:6px}
+  .top .icon-btn{width:38px;min-width:38px;padding:0;justify-content:center}
+  .top .icon-btn .lbl{display:none}
   .hm-facts{gap:12px}
   .hm-stat{padding:12px}
   .hm-stat-k{font-size:11.5px}
@@ -60,6 +65,7 @@
 @media(max-width:620px){.modecards{grid-template-columns:1fr}}
 
 @media (prefers-reduced-motion: reduce){
+  body::before{animation:none !important}
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
     transition-duration:.001ms !important;scroll-behavior:auto !important}
 }

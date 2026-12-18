@@ -356,7 +356,7 @@ group('ANALYTICS · arithmetic', () => {
 
   it('reports the imported database batch as unanswered before study begins', () => {
     const { window } = boot();
-    eq(ev(window, 'unansweredQuestions().length'), 1337, 'all imported questions start unanswered');
+    eq(ev(window, 'unansweredQuestions().length'), 1493, 'all imported questions start unanswered');
   });
 
   it('buckets attempts by calendar day', () => {

@@ -8,6 +8,11 @@
   --color-6:#C4BCBA; /* stone */
   --color-7:#DEDDDD; /* silver */
 
+  /* Brand background: animated 28px grid with a soft radial fade and paper grain. */
+  --grid-size:28px;
+  --grid-line:rgba(26,23,22,.13);
+  --paper-noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+
   --bg:var(--color-4);
   --bg2:var(--color-7);
   --card:var(--color-4);
@@ -40,6 +45,7 @@
   --radius:20px; --topH:64px; --qbarH:0px;
 }
 [data-theme="dark"]{
+  --grid-line:rgba(236,235,235,.13);
   --bg:var(--color-3);
   --bg2:#262221;
   --card:#302a29;

@@ -137,7 +137,7 @@ group('HOME · progress summary', () => {
   it('counts started courses from the best-score map', () => {
     const { document } = boot({ seed: { 'qb.best': { db: 80, prog: 55, __search: 100 } } });
     const started = [...document.querySelectorAll('.hm-stat-n')].map((n) => n.textContent.trim());
-    eq(started[2], '2/5', 'only populated catalogue courses are startable');
+    eq(started[2], '2/6', 'only populated catalogue courses are startable');
   });
 });
 

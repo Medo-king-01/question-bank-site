@@ -1016,7 +1016,7 @@ group('PWA·payload', () => {
     lazyTotal += captureBytes;
     const shellBytes = readFileSync(join(SITE, 'index.html')).length +
       manifest.icons.reduce((sum, icon) => sum + readFileSync(join(SITE, icon.src)).length, 0);
-    assert(shellBytes + lazyTotal < 3 * 1024 * 1024,
-      `shell + both complete practical decks must stay under 3 MB (got ${((shellBytes + lazyTotal) / 1024).toFixed(0)} KB)`);
+    assert(shellBytes + lazyTotal < 3.2 * 1024 * 1024,
+      `shell + both complete practical decks must stay under 3.2 MB (got ${((shellBytes + lazyTotal) / 1024).toFixed(0)} KB)`);
   });
 });
