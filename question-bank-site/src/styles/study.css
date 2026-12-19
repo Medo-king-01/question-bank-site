@@ -4,12 +4,6 @@
 .setup h2{margin:0 0 4px;font-size:21px;font-weight:900;letter-spacing:-.2px}
 .setup .sub{color:var(--ink-soft);font-size:13.5px;margin-bottom:18px}
 .label{font-size:13px;font-weight:800;color:var(--ink-soft);margin:16px 0 9px}
-.seg{display:flex;flex-wrap:wrap;gap:9px}
-.seg button{
-  border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;
-  padding:10px 15px;cursor:pointer;font-weight:700;font-size:14px;transition:.15s
-}
-.seg button.sel{border-color:var(--accent-text);background:var(--accent-soft);color:var(--accent-text)}
 .modecards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 
 .modecard{

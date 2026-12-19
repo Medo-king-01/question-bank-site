@@ -806,7 +806,7 @@ group('PWA·connection', () => {
     return dom;
   };
 
-  test('going offline shows an Arabic banner that blocks nothing', async () => {
+  test('going offline shows no connection banner and leaves the app usable', async () => {
     const dom = await bootDom();
     const { window } = dom;
     const toast = window.document.getElementById('pwaToast');
@@ -814,25 +814,22 @@ group('PWA·connection', () => {
     Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
     window.dispatchEvent(new window.Event('offline'));
     await new Promise((r) => setTimeout(r, 50));
-    assert(toast.classList.contains('show'), 'offline banner must appear');
-    assert(/[\u0600-\u06FF]/.test(toast.textContent), 'offline banner must be Arabic');
-    /* The banner is an overlay: the app underneath keeps working. */
-    assert(window.document.querySelectorAll('[data-course]').length === 6, 'the selected MIS catalogue must still render offline');
+    assert(!toast.classList.contains('show'), 'offline status must not interrupt the user');
+    assert(window.document.querySelectorAll('[data-course]').length === 6,
+      'the selected MIS catalogue must still render offline');
     dom.window.close();
   });
 
-  test('coming back online hides the banner', async () => {
+  test('returning online does not show an unnecessary connection notice', async () => {
     const dom = await bootDom();
     const { window } = dom;
     const toast = window.document.getElementById('pwaToast');
     Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
     window.dispatchEvent(new window.Event('offline'));
-    await new Promise((r) => setTimeout(r, 50));
-    assert(toast.classList.contains('show'), 'precondition: banner shown');
     Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true });
     window.dispatchEvent(new window.Event('online'));
     await new Promise((r) => setTimeout(r, 50));
-    assert(!toast.classList.contains('show'), 'banner must hide when back online');
+    assert(!toast.classList.contains('show'), 'connection state should stay silent');
     dom.window.close();
   });
 
@@ -846,7 +843,7 @@ group('PWA·connection', () => {
       'online event erased an unrelated update prompt');
     Object.defineProperty(window.navigator, 'onLine', {value:false, configurable:true});
     window.dispatchEvent(new window.Event('offline'));
-    assert(toast.textContent.includes('غير متصل'), 'offline status should take priority temporarily');
+    assert(toast.textContent.includes('نسخة جديدة'), 'offline status must not replace the update prompt');
     Object.defineProperty(window.navigator, 'onLine', {value:true, configurable:true});
     window.dispatchEvent(new window.Event('online'));
     assert(toast.textContent.includes('نسخة جديدة'), 'pending update was forgotten after reconnecting');
@@ -856,7 +853,7 @@ group('PWA·connection', () => {
     dom.window.close();
   });
 
-  test('the offline banner is readable in both light and dark mode', () => {
+  test('PWA notices remain readable in both light and dark mode', () => {
     /* White-on-white in dark mode is an accessibility bug no DOM assertion
      * would catch, so the actual colours are checked against WCAG. */
     const rules = html.slice(html.indexOf('.pwa-toast{'), html.indexOf('.qsearch{'));

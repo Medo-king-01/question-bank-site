@@ -13,7 +13,7 @@
 /* CACHE_VERSION is filled in at build time from a hash of the generated
  * index.html, PWA icon/result-character assets, and lazy practical decks /
  * captures, so shipping any cached content rolls the cache over automatically. */
-const CACHE_VERSION = '8175937c1f1b';
+const CACHE_VERSION = 'da9ab64c9f36';
 const CACHE_NAME = 'question-bank-' + CACHE_VERSION;
 
 /* Everything the app needs to boot with no network. Paths are relative to the

@@ -61,7 +61,7 @@
 
   /* Status colors are semantic accents; the seven-color brand palette above stays unchanged. */
   --ok:#267743; --ok-soft:#E5F2E9; --ok-ink:#FFFFFF;
-  --warn:var(--color-5); --warn-soft:var(--color-7); --warn-ink:var(--color-3);
+  --warn:var(--color-5);
   --bad:#C6282D; --bad-soft:#FAE8E8; --bad-ink:#FFFFFF; --bad-text:#B71C1C;
 
   --shadow:0 14px 36px rgba(26,23,22,.08);
@@ -93,7 +93,7 @@
   --accent-hover:var(--color-6); --accent-hover-ink:var(--color-3);
 
   --ok:#69D48C; --ok-soft:#263B2D; --ok-ink:var(--color-3);
-  --warn:var(--color-5); --warn-soft:#332d2c; --warn-ink:var(--color-3);
+  --warn:var(--color-5);
   --bad:#FF7777; --bad-soft:#412B2B; --bad-ink:var(--color-3); --bad-text:#FF9693;
 
   --shadow:0 16px 42px rgba(0,0,0,.38);
@@ -383,12 +383,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .setup h2{margin:0 0 4px;font-size:21px;font-weight:900;letter-spacing:-.2px}
 .setup .sub{color:var(--ink-soft);font-size:13.5px;margin-bottom:18px}
 .label{font-size:13px;font-weight:800;color:var(--ink-soft);margin:16px 0 9px}
-.seg{display:flex;flex-wrap:wrap;gap:9px}
-.seg button{
-  border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;
-  padding:10px 15px;cursor:pointer;font-weight:700;font-size:14px;transition:.15s
-}
-.seg button.sel{border-color:var(--accent-text);background:var(--accent-soft);color:var(--accent-text)}
 .modecards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 
 .modecard{
@@ -1109,7 +1103,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 }
 .top-specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .empty{text-align:center;color:var(--ink-soft);padding:60px 20px}
-.hide{display:none !important}
 
 
 /* ===== CSS source: styles/responsive.css ===== */
@@ -1158,8 +1151,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
      retain explicit accessible names through their aria-labels. */
   .top .inner{gap:6px}
   .top .icon-btn{width:38px;min-width:38px;padding:0;justify-content:center}
-  .top .icon-btn .lbl{display:none}
-  .top-specialty select{width:102px;padding-inline:5px;font-size:10.5px}
   .hm-facts{gap:12px}
   .hm-resume-acts{flex-direction:column}
   .hm-resume-acts .primary,.hm-resume-acts .ghost-btn{width:100%}
@@ -1189,7 +1180,7 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 
 @media(max-width:640px){
   .wrap{padding:0 14px}
-  .brand span{display:none}
+  .brand span,.top .icon-btn .lbl{display:none}
   .top-specialty select{width:126px;padding-inline:8px;font-size:11.5px}
   .top .inner{height:54px;gap:8px}
   .icon-btn{height:40px;min-width:40px;padding:0 11px;font-size:13.5px;border-radius:11px}
@@ -1204,8 +1195,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   .setup h2{font-size:17px}
   .setup .sub{font-size:12.8px;margin-bottom:12px}
   .label{margin:14px 0 8px}
-  .seg{gap:7px}
-  .seg button{padding:9px 12px;font-size:13px;border-radius:11px}
   .modecard{padding:12px;gap:10px}
   .modecard b{font-size:14px}
   .modecard span{font-size:12.2px}
@@ -1450,6 +1439,18 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   .pr-date-row .pr-field{min-width:0}
 }
 
+/* Later than the <=640px header sizing so the narrowest widths win the cascade. */
+@media(max-width:380px){
+  .top-specialty select{width:102px;padding-inline:5px;font-size:10.5px}
+}
+
+@media(max-width:340px){
+  .top .inner{gap:4px}
+  .top .brand-logo{width:34px;height:34px}
+  .top-specialty select{width:88px}
+  .top .icon-btn{width:36px;min-width:36px}
+}
+
 
 /* ===== CSS source: styles/polish.css ===== */
 /* Premium visual pass: crisp surfaces, warm accent light, and restrained motion. */
@@ -1466,12 +1467,12 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 [data-theme="dark"] .top{box-shadow:0 8px 26px rgba(0,0,0,.18)}
 .brand-logo{transition:transform .28s var(--ease-out),box-shadow .28s ease}
 .brand:hover .brand-logo{transform:rotate(-7deg) scale(1.06);box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 34%,transparent)}
-.icon-btn,.ghost-btn,.seg button,.tabs button{
+.icon-btn,.ghost-btn,.tabs button{
   transition:transform .2s var(--ease-out),background .2s ease,color .2s ease,
     border-color .2s ease,box-shadow .2s ease
 }
-.icon-btn:hover,.ghost-btn:hover,.seg button:hover,.tabs button:hover{transform:translateY(-2px)}
-.icon-btn:active,.ghost-btn:active,.seg button:active,.tabs button:active,.primary:active{
+.icon-btn:hover,.ghost-btn:hover,.tabs button:hover{transform:translateY(-2px)}
+.icon-btn:active,.ghost-btn:active,.tabs button:active,.primary:active{
   transform:translateY(0) scale(.975)
 }
 
@@ -1561,7 +1562,7 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 }
 .modecard{transition:transform .22s var(--ease-out),border-color .2s ease,background .2s ease,box-shadow .2s ease}
 .modecard:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm)}
-.seg button.sel,.tabs button.sel{box-shadow:0 4px 13px color-mix(in srgb,var(--accent) 20%,transparent)}
+.tabs button.sel{box-shadow:0 4px 13px color-mix(in srgb,var(--accent) 20%,transparent)}
 .primary{
   position:relative;isolation:isolate;overflow:hidden;
   box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 22%,transparent);
@@ -4901,7 +4902,6 @@ window.addEventListener('pageshow', syncSupportNudge);
 (function initPWA(){
   const banner = document.getElementById('pwaToast');
   let dismissTimer = null;
-  let toastKind = null;
   let pendingWorker = null;
   let updateRequested = false;
   let reloading = false;
@@ -4911,9 +4911,8 @@ window.addEventListener('pageshow', syncSupportNudge);
     if (dismissTimer){ clearTimeout(dismissTimer);dismissTimer = null; }
     banner.classList.remove('show');
     banner.innerHTML = '';       // also removes a hidden live region from the a11y tree
-    toastKind = null;
   }
-  function toast(message, actionLabel, onAction, sticky, kind = 'notice'){
+  function toast(message, actionLabel, onAction, sticky){
     if (!banner) return;
     if (dismissTimer){ clearTimeout(dismissTimer);dismissTimer = null; }
     banner.innerHTML = '';
@@ -4929,7 +4928,6 @@ window.addEventListener('pageshow', syncSupportNudge);
       btn.onclick = () => { hideToast();onAction && onAction(); };
       banner.appendChild(btn);
     }
-    toastKind = kind;
     banner.classList.add('show');
     if (!sticky) dismissTimer = setTimeout(hideToast, 6000);
   }
@@ -4944,18 +4942,16 @@ window.addEventListener('pageshow', syncSupportNudge);
       updateRequested = true;
       const next = pendingWorker;
       pendingWorker = null;
-      toast('جارٍ تثبيت التحديث…', null, null, true, 'progress');
+      toast('جارٍ تثبيت التحديث…', null, null, true);
       next.postMessage('SKIP_WAITING');
     }, true, 'update');
   }
 
-  /* Offline / online indicator. An online event must not erase an update
-     prompt that happens to share the same banner element. */
+  /* Keep offline use quiet; only use the online event to show an update
+     prompt that had to wait for a connection. */
   function paintConnection(){
-    if (navigator.onLine === false)
-      toast('أنت غير متصل — الموقع شغال من النسخة المحفوظة', null, null, true, 'connection');
-    else if (pendingWorker) offerUpdate(pendingWorker);
-    else if (toastKind === 'connection') hideToast();
+    if (navigator.onLine === false) return;
+    if (pendingWorker) offerUpdate(pendingWorker);
   }
   window.addEventListener('online', paintConnection);
   window.addEventListener('offline', paintConnection);

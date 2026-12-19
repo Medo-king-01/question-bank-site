@@ -5,6 +5,25 @@ import { group, it, assert, includes, ROOT } from './harness.mjs';
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 
+group('RENDER · mobile header fit', () => {
+  it('keeps the specialty picker and header controls inside narrow viewports', () => {
+    const css = read('src/styles/responsive.css');
+    includes(css, '.brand span,.top .icon-btn .lbl{display:none}',
+      'header labels should collapse on phone widths instead of forcing a wide row');
+    const compact380 = css.lastIndexOf('@media(max-width:380px)');
+    const compact340 = css.lastIndexOf('@media(max-width:340px)');
+    const phone640 = css.lastIndexOf('@media(max-width:640px)');
+    assert(compact380 > phone640, '380px rules must come after the broader phone sizing');
+    assert(compact340 > compact380, 'the narrow-phone header rules must win the cascade');
+    includes(css.slice(compact380), '.top-specialty select{width:102px',
+      'specialty selector should shrink on narrow phones');
+    includes(css.slice(compact340), '.top .brand-logo{width:34px;height:34px}',
+      'very narrow screens need a compact brand mark');
+    includes(css.slice(compact340), '.top-specialty select{width:88px}',
+      'very narrow screens need a compact specialty selector');
+  });
+});
+
 group('RENDER · welcome panel', () => {
   it('styles the requested message as a spacious responsive focal panel', () => {
     const css = read('src/styles/alignment.css');

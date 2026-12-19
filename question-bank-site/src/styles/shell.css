@@ -61,4 +61,3 @@
 }
 .top-specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .empty{text-align:center;color:var(--ink-soft);padding:60px 20px}
-.hide{display:none !important}
