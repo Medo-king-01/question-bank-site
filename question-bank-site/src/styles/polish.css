@@ -12,12 +12,12 @@
 [data-theme="dark"] .top{box-shadow:0 8px 26px rgba(0,0,0,.18)}
 .brand-logo{transition:transform .28s var(--ease-out),box-shadow .28s ease}
 .brand:hover .brand-logo{transform:rotate(-7deg) scale(1.06);box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 34%,transparent)}
-.icon-btn,.ghost-btn,.seg button,.tabs button{
+.icon-btn,.ghost-btn,.tabs button{
   transition:transform .2s var(--ease-out),background .2s ease,color .2s ease,
     border-color .2s ease,box-shadow .2s ease
 }
-.icon-btn:hover,.ghost-btn:hover,.seg button:hover,.tabs button:hover{transform:translateY(-2px)}
-.icon-btn:active,.ghost-btn:active,.seg button:active,.tabs button:active,.primary:active{
+.icon-btn:hover,.ghost-btn:hover,.tabs button:hover{transform:translateY(-2px)}
+.icon-btn:active,.ghost-btn:active,.tabs button:active,.primary:active{
   transform:translateY(0) scale(.975)
 }
 
@@ -107,7 +107,7 @@
 }
 .modecard{transition:transform .22s var(--ease-out),border-color .2s ease,background .2s ease,box-shadow .2s ease}
 .modecard:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm)}
-.seg button.sel,.tabs button.sel{box-shadow:0 4px 13px color-mix(in srgb,var(--accent) 20%,transparent)}
+.tabs button.sel{box-shadow:0 4px 13px color-mix(in srgb,var(--accent) 20%,transparent)}
 .primary{
   position:relative;isolation:isolate;overflow:hidden;
   box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 22%,transparent);

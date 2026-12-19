@@ -167,7 +167,6 @@ window.addEventListener('pageshow', syncSupportNudge);
 (function initPWA(){
   const banner = document.getElementById('pwaToast');
   let dismissTimer = null;
-  let toastKind = null;
   let pendingWorker = null;
   let updateRequested = false;
   let reloading = false;
@@ -177,9 +176,8 @@ window.addEventListener('pageshow', syncSupportNudge);
     if (dismissTimer){ clearTimeout(dismissTimer);dismissTimer = null; }
     banner.classList.remove('show');
     banner.innerHTML = '';       // also removes a hidden live region from the a11y tree
-    toastKind = null;
   }
-  function toast(message, actionLabel, onAction, sticky, kind = 'notice'){
+  function toast(message, actionLabel, onAction, sticky){
     if (!banner) return;
     if (dismissTimer){ clearTimeout(dismissTimer);dismissTimer = null; }
     banner.innerHTML = '';
@@ -195,7 +193,6 @@ window.addEventListener('pageshow', syncSupportNudge);
       btn.onclick = () => { hideToast();onAction && onAction(); };
       banner.appendChild(btn);
     }
-    toastKind = kind;
     banner.classList.add('show');
     if (!sticky) dismissTimer = setTimeout(hideToast, 6000);
   }
@@ -210,18 +207,16 @@ window.addEventListener('pageshow', syncSupportNudge);
       updateRequested = true;
       const next = pendingWorker;
       pendingWorker = null;
-      toast('جارٍ تثبيت التحديث…', null, null, true, 'progress');
+      toast('جارٍ تثبيت التحديث…', null, null, true);
       next.postMessage('SKIP_WAITING');
     }, true, 'update');
   }
 
-  /* Offline / online indicator. An online event must not erase an update
-     prompt that happens to share the same banner element. */
+  /* Keep offline use quiet; only use the online event to show an update
+     prompt that had to wait for a connection. */
   function paintConnection(){
-    if (navigator.onLine === false)
-      toast('أنت غير متصل — الموقع شغال من النسخة المحفوظة', null, null, true, 'connection');
-    else if (pendingWorker) offerUpdate(pendingWorker);
-    else if (toastKind === 'connection') hideToast();
+    if (navigator.onLine === false) return;
+    if (pendingWorker) offerUpdate(pendingWorker);
   }
   window.addEventListener('online', paintConnection);
   window.addEventListener('offline', paintConnection);

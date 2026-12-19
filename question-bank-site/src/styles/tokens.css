@@ -33,7 +33,7 @@
 
   /* Status colors are semantic accents; the seven-color brand palette above stays unchanged. */
   --ok:#267743; --ok-soft:#E5F2E9; --ok-ink:#FFFFFF;
-  --warn:var(--color-5); --warn-soft:var(--color-7); --warn-ink:var(--color-3);
+  --warn:var(--color-5);
   --bad:#C6282D; --bad-soft:#FAE8E8; --bad-ink:#FFFFFF; --bad-text:#B71C1C;
 
   --shadow:0 14px 36px rgba(26,23,22,.08);
@@ -65,7 +65,7 @@
   --accent-hover:var(--color-6); --accent-hover-ink:var(--color-3);
 
   --ok:#69D48C; --ok-soft:#263B2D; --ok-ink:var(--color-3);
-  --warn:var(--color-5); --warn-soft:#332d2c; --warn-ink:var(--color-3);
+  --warn:var(--color-5);
   --bad:#FF7777; --bad-soft:#412B2B; --bad-ink:var(--color-3); --bad-text:#FF9693;
 
   --shadow:0 16px 42px rgba(0,0,0,.38);
