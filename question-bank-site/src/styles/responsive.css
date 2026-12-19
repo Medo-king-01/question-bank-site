@@ -9,7 +9,6 @@
   /* Review: the button spans the full width beneath the copy. */
   .hm-review-head{grid-template-columns:auto minmax(0,1fr)}
   .hm-review-btn{grid-column:1/-1;width:100%;justify-content:center}
-  .hm-stat{padding:14px 16px}
 }
 
 @media(max-width:620px){
@@ -18,19 +17,10 @@
     gap:14px;padding:16px 16px 18px
   }
   .hm-specialty-options{grid-template-columns:1fr}
-  .hm-specialty-switch{align-items:flex-start;flex-direction:column}
-  .hm-specialty-switch .ghost-btn{width:100%}
   .hm-eyebrow{font-size:11px;margin-bottom:3px}
-  .hm-title{font-size:24px;margin:0 0 6px}
-  .hm-lede{font-size:13.5px;line-height:1.65}
   .hm-facts{gap:16px;margin-top:12px}
   .hm-fact b{font-size:19px}
   .hm-fact span{font-size:11px}
-
-  /* Progress becomes a 2x2 grid so the numbers stay legible rather than
-     shrinking into four skinny columns. */
-  .hm-progress{grid-template-columns:1fr 1fr}
-  .hm-stat-n{font-size:22px}
 
   .hm-review{padding:14px}
   .hm-review-ic{width:34px;height:34px;border-radius:11px}
@@ -54,10 +44,8 @@
   .top .inner{gap:6px}
   .top .icon-btn{width:38px;min-width:38px;padding:0;justify-content:center}
   .top .icon-btn .lbl{display:none}
+  .top-specialty select{width:102px;padding-inline:5px;font-size:10.5px}
   .hm-facts{gap:12px}
-  .hm-stat{padding:12px}
-  .hm-stat-k{font-size:11.5px}
-  .hm-stat-sub{font-size:10.5px}
   .hm-resume-acts{flex-direction:column}
   .hm-resume-acts .primary,.hm-resume-acts .ghost-btn{width:100%}
 }
@@ -87,6 +75,7 @@
 @media(max-width:640px){
   .wrap{padding:0 14px}
   .brand span{display:none}
+  .top-specialty select{width:126px;padding-inline:8px;font-size:11.5px}
   .top .inner{height:54px;gap:8px}
   .icon-btn{height:40px;min-width:40px;padding:0 11px;font-size:13.5px;border-radius:11px}
   .course-card{padding:15px 16px}
@@ -150,6 +139,8 @@
   /* --- result --- */
   .ring{width:126px;height:126px}
   .ring b{font-size:28px}
+  .result-encouragement{flex-direction:column;gap:4px}
+  .result-mascot{width:112px;height:149px}
   .rtitle{font-size:18.5px}
   .rsub{font-size:13px;margin-bottom:16px}
   .rstats{gap:8px;margin-bottom:16px}

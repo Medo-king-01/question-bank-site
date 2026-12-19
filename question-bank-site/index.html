@@ -16,10 +16,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="بنك الأسئلة التفاعلي — الفاينل">
 <meta name="twitter:description" content="بنك أسئلة الفاينل التفاعلي مع تصحيح فوري وشرح">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e52729'/%3E%3Cpath d='M18 40l7-16h5l7 16h-5l-1.4-3.6h-6.2L23 40h-5zm7.7-7.4h4.6L28 26.7l-2.3 5.9z' fill='%23ecebeb'/%3E%3Cpath d='M39 25.5l3.4 3.4 6-6.4' fill='none' stroke='%23e97371' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="src/pwa/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="src/pwa/favicon-32.png">
+
+<link rel="manifest" href="manifest.json?v=icons-2">
+<link rel="apple-touch-icon" href="src/pwa/apple-touch-icon-v2.png">
+<link rel="icon" type="image/png" sizes="32x32" href="src/pwa/favicon-32-v2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="بنك الأسئلة">
@@ -172,9 +172,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 }
 .top .inner{display:flex;align-items:center;gap:12px;height:64px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.2px}
-.brand .logo{
-  width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:19px;
-  background:var(--accent-fill);color:var(--ink-on-accent);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 24%,transparent)
+.brand-logo{
+  display:block;flex:none;width:44px;height:44px;border-radius:12px;object-fit:cover;
+  box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 24%,transparent)
 }
 .spacer{flex:1}
 .icon-btn{
@@ -220,14 +220,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
   border-radius:999px;background:var(--accent-soft);
   font-size:11.5px;font-weight:850;letter-spacing:.2px;color:var(--accent-text)
 }
-.hm-title{
-  margin:0 0 10px;font-size:clamp(30px,5vw,44px);line-height:1.2;
-  letter-spacing:-.8px;font-weight:950
-}
-.hm-lede{
-  margin:0;max-width:58ch;color:var(--ink-soft);
-  font-size:clamp(15px,1.7vw,17px);line-height:1.8
-}
 .hm-facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(18px,2.5vw,24px)}
 .hm-fact{display:flex;flex-direction:column;gap:2px;min-width:120px;padding:11px 14px;border:1px solid var(--line-soft);border-radius:14px;background:color-mix(in srgb,var(--bg) 72%,transparent)}
 .hm-fact b{
@@ -267,42 +259,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .hm-resume-acts .primary{padding:11px 20px;font-size:14px;border-radius:12px}
 .hm-resume-acts .ghost-btn{padding:11px 16px;font-size:13.5px}
 
-/* ---------- 3. progress ---------- */
-.hm-progress{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
-  gap:1px;background:var(--line);border:1px solid var(--line);
-  border-radius:var(--radius);overflow:hidden;margin-bottom:clamp(18px,3vw,26px)
-}
-.hm-stat{
-  display:flex;flex-direction:column;gap:2px;
-  background:var(--card);padding:clamp(14px,2vw,18px) clamp(14px,2vw,20px)
-}
-.hm-stat-n{
-  font-size:clamp(21px,2.8vw,27px);font-weight:900;line-height:1.15;
-  letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--ink)
-}
-.hm-stat-k{font-size:12.5px;font-weight:800;color:var(--ink)}
-.hm-stat-sub{font-size:11.5px;font-weight:600;color:var(--ink-soft);line-height:1.5}
-/* A real grid row, not an overlay: it spans the full width and sits below the
-   four statistics, so it can never land on top of a number -- neither in RTL
-   nor at any width.
-   No explicit grid-row on purpose: auto-placement puts it after the stats in
-   DOM order, which keeps the 2x2 block intact at two columns. Pinning it to
-   row 2 would claim that row first and push the last two stats to row 3. */
-.hm-streak{
-  grid-column:1/-1;
-  display:inline-flex;align-items:center;gap:5px;
-  justify-self:start;align-self:center;
-  margin:clamp(10px,1.6vw,14px) clamp(14px,2vw,20px);
-  font-size:11.5px;font-weight:800;color:var(--urgent);
-  background:var(--urgent-soft);border:1px solid currentColor;
-  border-radius:99px;padding:3px 10px 3px 8px
-}
-.hm-streak svg{width:13px;height:13px}
-.hm-streak b{font-size:12.5px}
-.hm-streak span{font-weight:700;opacity:.85}
-
 /* ---------- 4. smart review ---------- */
 .hm-review{
   background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -336,7 +292,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 }
 .hm-empty-bank h1{margin:0 0 10px;font-size:clamp(24px,4vw,32px)}
 .hm-empty-bank p{max-width:48ch;margin:0 auto;color:var(--ink-soft);line-height:1.8}
-.hm-specialty-picker,.hm-specialty-switch{
+.hm-specialty-picker{
   margin-top:22px;padding:clamp(20px,3.4vw,32px);border:1px solid var(--line-soft);
   border-radius:26px;background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--bg) 70%,var(--card)));
   box-shadow:var(--shadow)
@@ -364,12 +320,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
   font-variant-numeric:tabular-nums
 }
 .hm-specialty-choice .hm-specialty-arrow{color:var(--accent-text);font-size:22px}
-.hm-specialty-switch{
-  display:flex;align-items:center;justify-content:space-between;gap:14px;
-  margin-top:22px;padding:16px 20px;border-radius:17px
-}
-.hm-specialty-current{font-weight:900}
-.hm-specialty-current small{display:block;margin-bottom:3px;color:var(--ink-soft);font-size:11px;font-weight:750}
 .hm-section-head{margin:0 0 14px}
 .hm-h2{
   margin:0;font-size:clamp(18px,2.4vw,21px);font-weight:900;letter-spacing:-.3px;
@@ -574,6 +524,9 @@ body.lightbox-open{overflow:hidden}
 .ring div{position:relative;text-align:center}
 .ring b{font-size:32px;display:block;line-height:1}
 .ring span{font-size:12.5px;color:var(--ink-soft);font-weight:700}
+.result-encouragement{display:flex;align-items:center;justify-content:center;gap:16px;max-width:650px;margin:0 auto 18px}
+.result-mascot{display:block;flex:none;width:144px;height:192px;object-fit:contain}
+.result-copy{min-width:0}
 .rtitle{text-align:center;font-size:21px;font-weight:800;margin:0 0 6px}
 .rsub{text-align:center;color:var(--ink-soft);font-size:14px;margin-bottom:20px}
 .rstats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 auto 22px;max-width:520px}
@@ -1147,6 +1100,14 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 .social-link:hover{transform:translateY(-3px);background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
 .foot-note{color:var(--ink-soft);font-size:12.5px;line-height:1.8;margin:14px 0 0}
 
+.top-specialty{display:flex;align-items:center;flex:0 0 auto}
+.top-specialty[hidden]{display:none!important}
+.top-specialty select{
+  width:178px;height:40px;padding:0 11px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);color:var(--ink);font:inherit;
+  font-size:13px;font-weight:750;cursor:pointer
+}
+.top-specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .empty{text-align:center;color:var(--ink-soft);padding:60px 20px}
 .hide{display:none !important}
 
@@ -1163,7 +1124,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   /* Review: the button spans the full width beneath the copy. */
   .hm-review-head{grid-template-columns:auto minmax(0,1fr)}
   .hm-review-btn{grid-column:1/-1;width:100%;justify-content:center}
-  .hm-stat{padding:14px 16px}
 }
 
 @media(max-width:620px){
@@ -1172,19 +1132,10 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
     gap:14px;padding:16px 16px 18px
   }
   .hm-specialty-options{grid-template-columns:1fr}
-  .hm-specialty-switch{align-items:flex-start;flex-direction:column}
-  .hm-specialty-switch .ghost-btn{width:100%}
   .hm-eyebrow{font-size:11px;margin-bottom:3px}
-  .hm-title{font-size:24px;margin:0 0 6px}
-  .hm-lede{font-size:13.5px;line-height:1.65}
   .hm-facts{gap:16px;margin-top:12px}
   .hm-fact b{font-size:19px}
   .hm-fact span{font-size:11px}
-
-  /* Progress becomes a 2x2 grid so the numbers stay legible rather than
-     shrinking into four skinny columns. */
-  .hm-progress{grid-template-columns:1fr 1fr}
-  .hm-stat-n{font-size:22px}
 
   .hm-review{padding:14px}
   .hm-review-ic{width:34px;height:34px;border-radius:11px}
@@ -1208,10 +1159,8 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   .top .inner{gap:6px}
   .top .icon-btn{width:38px;min-width:38px;padding:0;justify-content:center}
   .top .icon-btn .lbl{display:none}
+  .top-specialty select{width:102px;padding-inline:5px;font-size:10.5px}
   .hm-facts{gap:12px}
-  .hm-stat{padding:12px}
-  .hm-stat-k{font-size:11.5px}
-  .hm-stat-sub{font-size:10.5px}
   .hm-resume-acts{flex-direction:column}
   .hm-resume-acts .primary,.hm-resume-acts .ghost-btn{width:100%}
 }
@@ -1241,6 +1190,7 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 @media(max-width:640px){
   .wrap{padding:0 14px}
   .brand span{display:none}
+  .top-specialty select{width:126px;padding-inline:8px;font-size:11.5px}
   .top .inner{height:54px;gap:8px}
   .icon-btn{height:40px;min-width:40px;padding:0 11px;font-size:13.5px;border-radius:11px}
   .course-card{padding:15px 16px}
@@ -1304,6 +1254,8 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   /* --- result --- */
   .ring{width:126px;height:126px}
   .ring b{font-size:28px}
+  .result-encouragement{flex-direction:column;gap:4px}
+  .result-mascot{width:112px;height:149px}
   .rtitle{font-size:18.5px}
   .rsub{font-size:13px;margin-bottom:16px}
   .rstats{gap:8px;margin-bottom:16px}
@@ -1503,7 +1455,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 /* Premium visual pass: crisp surfaces, warm accent light, and restrained motion. */
 :root{
   --ease-out:cubic-bezier(.22,1,.36,1);
-  --ease-soft:cubic-bezier(.2,.75,.25,1);
 }
 
 /* Quiet glass chrome keeps navigation legible over the paper grid. */
@@ -1513,8 +1464,8 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   transition:background .25s ease,border-color .25s ease,box-shadow .25s ease
 }
 [data-theme="dark"] .top{box-shadow:0 8px 26px rgba(0,0,0,.18)}
-.brand .logo{transition:transform .28s var(--ease-out),box-shadow .28s ease}
-.brand:hover .logo{transform:rotate(-7deg) scale(1.06);box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 34%,transparent)}
+.brand-logo{transition:transform .28s var(--ease-out),box-shadow .28s ease}
+.brand:hover .brand-logo{transform:rotate(-7deg) scale(1.06);box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 34%,transparent)}
 .icon-btn,.ghost-btn,.seg button,.tabs button{
   transition:transform .2s var(--ease-out),background .2s ease,color .2s ease,
     border-color .2s ease,box-shadow .2s ease
@@ -1547,12 +1498,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   background:color-mix(in srgb,var(--accent-soft) 68%,var(--card));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.24)
 }
-.hm-title{letter-spacing:-.6px}
-.hm-title:after{
-  content:"";display:block;width:46px;height:3px;margin-top:13px;border-radius:9px;
-  background:linear-gradient(90deg,var(--accent),var(--accent-fill));
-  transform-origin:right center;animation:accent-draw .7s .2s var(--ease-out) both
-}
 .hm-fact{
   border-color:color-mix(in srgb,var(--accent) 14%,var(--line-soft));
   background:color-mix(in srgb,var(--card) 82%,transparent);
@@ -1561,26 +1506,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 }
 .hm-fact:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 38%,var(--line));box-shadow:var(--shadow-sm)}
 
-/* Separate progress tiles read like a dashboard, instead of a single table. */
-.hm-resume{
-  border-color:color-mix(in srgb,var(--accent) 52%,var(--line));
-  background:linear-gradient(115deg,color-mix(in srgb,var(--accent-soft) 84%,var(--card)),var(--accent-soft));
-  box-shadow:var(--shadow-sm);animation:polish-enter .55s .06s var(--ease-out) both
-}
-.hm-resume-ic{box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 18%,transparent)}
-.hm-resume-acts .primary{box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 22%,transparent)}
-.hm-progress{
-  gap:10px;background:transparent;border:0;border-radius:0;overflow:visible;
-  animation:polish-enter .55s .11s var(--ease-out) both
-}
-.hm-stat{
-  min-width:0;border:1px solid var(--line-soft);border-radius:18px;
-  box-shadow:var(--shadow-sm);
-  transition:transform .22s var(--ease-out),border-color .22s ease,box-shadow .22s ease
-}
-.hm-stat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 34%,var(--line));box-shadow:var(--shadow)}
-.hm-stat-n{color:var(--accent-text)}
-.hm-streak{margin:2px 0 0;box-shadow:0 5px 14px color-mix(in srgb,var(--urgent) 10%,transparent)}
 .hm-review{
   position:relative;overflow:hidden;border-radius:22px;
   background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--bg2) 28%,var(--card)));
@@ -1666,24 +1591,20 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   from{transform:translate3d(0,0,0) scale(.96);opacity:.62}
   to{transform:translate3d(-18px,10px,0) scale(1.04);opacity:.95}
 }
-@keyframes accent-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 @media(max-width:620px){
   .hm-welcome:before{inset-block:16px}
-  .hm-progress{gap:8px}
-  .hm-stat{border-radius:15px}
   .hm-fact{min-width:0;padding:9px 11px}
   .hm-review:before{inset-block:14px}
-  .course-card:hover,.hm-specialty-choice:hover,.hm-stat:hover{transform:none}
+  .course-card:hover,.hm-specialty-choice:hover{transform:none}
 }
 @media (prefers-reduced-motion: reduce){
-  .hm-welcome,.hm-resume,.hm-progress,.hm-review,.hm-course-group,.course-card,.hm-specialty-picker,.setup{
+  .hm-welcome,.hm-resume,.hm-review,.hm-course-group,.course-card,.hm-specialty-picker,.setup{
     animation:none!important;opacity:1;transform:none
   }
   .hm-welcome:after{animation:none!important}
-  .hm-title:after{animation:none!important;transform:none}
   .primary:after{display:none}
-  .brand:hover .logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
+  .brand:hover .brand-logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
 }
 
 
@@ -1693,8 +1614,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 
 /* Home hero and its compact facts become the visual anchor. */
 .hm-welcome-copy{display:flex;flex-direction:column;align-items:center;text-align:center}
-.hm-lede{margin-inline:auto}
-.hm-title:after{margin-inline:auto;transform-origin:center}
 .hm-welcome:before{
   inset-inline-start:auto;inset-block:auto 0;left:50%;width:58px;height:4px;
   transform:translateX(-50%);border-radius:0 0 99px 99px
@@ -1706,8 +1625,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 .hm-resume-acts{justify-content:center}
 .hm-review-copy{text-align:center}
 .hm-review-sub{text-align:right}
-.hm-stat{align-items:center;text-align:center}
-.hm-streak{justify-self:center}
 .hm-section-head{text-align:center}
 .hm-h2{justify-content:center}
 .hm-h2:after{display:none}
@@ -1723,9 +1640,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 .hm-specialty-choice{flex-direction:column;justify-content:center;text-align:center}
 .hm-specialty-choice-copy{align-items:center}
 .hm-specialty-choice .hm-specialty-arrow{line-height:1}
-.hm-specialty-switch{flex-direction:column;justify-content:center;text-align:center}
-.hm-specialty-current{text-align:center}
-.hm-specialty-switch .ghost-btn{align-self:center}
 
 /* Course and analytics headings: centered focal line, readable supporting copy. */
 #courseTitle{justify-content:center;flex-wrap:wrap;text-align:center}
@@ -1754,10 +1668,52 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 
 @media(max-width:620px){
   .hm-welcome-copy{width:100%}
-  .hm-lede{max-width:42ch}
   .hm-resume-acts{justify-content:center}
   .hm-specialty-choice{min-height:0}
   #courseTitle{font-size:clamp(21px,6vw,26px)!important}
+}
+
+/* Welcome hero: original guide artwork points visitors toward the course list. */
+.hm-greeting{
+  grid-template-columns:minmax(0,1fr) minmax(190px,.62fr);align-items:center;
+  min-height:clamp(280px,36vh,360px);margin-bottom:clamp(20px,3vw,30px);
+  padding:clamp(24px,4vw,42px);gap:clamp(14px,3vw,34px)
+}
+.hm-greeting .hm-welcome-copy{
+  width:min(100%,680px);align-items:flex-start;text-align:right
+}
+.hm-greeting .hm-title{
+  max-width:21ch;margin:0;font-size:clamp(23px,3.1vw,36px);
+  font-weight:900;line-height:1.55;letter-spacing:0;text-wrap:balance
+}
+.hm-greeting-description{
+  max-width:54ch;margin:10px 0 0;color:var(--ink-soft);
+  font-size:clamp(14px,1.65vw,17px);font-weight:600;line-height:1.9;text-wrap:balance
+}
+.hm-greeting-art{
+  position:relative;display:grid;place-items:center;align-self:stretch;min-width:0;
+  isolation:isolate
+}
+.hm-greeting-art:before{
+  content:"";position:absolute;z-index:-1;inset:12% 5% 3%;border-radius:50%;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%)
+}
+.hm-greeting-art img{
+  display:block;width:min(100%,270px);height:auto;max-height:300px;object-fit:contain;
+  filter:drop-shadow(0 12px 15px color-mix(in srgb,var(--ink) 16%,transparent))
+}
+@media(max-width:620px){
+  .hm-greeting{grid-template-columns:1fr;min-height:0;gap:0;padding:22px 18px 12px}
+  .hm-greeting .hm-welcome-copy{align-items:center;text-align:center}
+  .hm-greeting .hm-title{max-width:22ch;font-size:clamp(22px,6vw,29px);line-height:1.55}
+  .hm-greeting-description{margin:8px auto 0;max-width:46ch}
+  .hm-greeting-art{width:100%;height:175px;margin-top:4px}
+  .hm-greeting-art img{width:auto;height:100%;max-height:175px}
+}
+/* Center the course tiles as a group, including short final rows. */
+.hm-course-group .grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),360px));
+  justify-content:center;justify-items:stretch
 }
 
 </style>
@@ -1766,7 +1722,15 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 <a class="skip-link" href="#app">تخطَّ إلى المحتوى الرئيسي</a>
 <header class="top">
   <div class="wrap inner">
-    <div class="brand"><div class="logo" id="logoIc"></div><span>بنك الأسئلة التفاعلي</span></div>
+    <div class="brand"><img class="brand-logo" src="src/pwa/icon-512-v2.png" width="44" height="44" alt=""><span>بنك الأسئلة التفاعلي</span></div>
+    <div class="top-specialty" id="specialtyControl" hidden>
+      <label class="sr-only" for="specialtySelect">اختيار التخصص</label>
+      <select id="specialtySelect" aria-label="اختيار التخصص" dir="rtl">
+        <option value="">اختار التخصص</option>
+        <option value="mis">نظم المعلومات الأعمال</option>
+        <option value="commerce">علوم تجارية</option>
+      </select>
+    </div>
     <div class="spacer"></div>
     <button class="icon-btn ghost" id="anBtn" title="تحليلات الأداء" aria-label="تحليلات الأداء"><span id="anIc"></span><span class="lbl"> التحليلات</span></button>
     <button class="icon-btn ghost" id="homeBtn" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية"><span id="homeIc" aria-hidden="true"></span><span class="lbl">الرئيسية</span></button>
@@ -1822,7 +1786,6 @@ const DATA = [{"id":"ethics","title":"أخلاقيات الأعمال والحو
 const PRACTICAL_DECKS = [{"id":"db","courseId":"db","title":"قواعد البيانات","deckLabel":"قواعد البيانات","subtitle":"من الصفر إلى أول استعلام SQL","description":"افهم الجداول والعلاقات، ثم طبّق أوامر SQL Server خطوة بخطوة داخل معمل متجر متكامل.","duration":"55–65 دقيقة","software":"SQL Server + SSMS","badge":"SQL Server","artCode":"DB.","artTitle":"نظّم البيانات.\nواطرح السؤال الصحيح.","topics":["الجداول والعلاقات","أوامر SQL","تعديل البيانات بأمان"],"version":1,"department":"نظم المعلومات الأعمال","script":"src/practical/db.deck.js","slideCount":33,"photoCount":28,"quizCount":4,"demoCount":2},{"id":"prog","courseId":"prog","title":"تصميم برامج الحاسب الآلي","deckLabel":"تصميم البرامج","subtitle":"Visual Basic وWindows Forms — من الصفر إلى التطبيق","description":"ابدأ من ضغطة زر، ثم ابنِ آلة حاسبة ونماذج تفاعلية باستخدام الشروط والحلقات في Visual Basic.","duration":"65–75 دقيقة","software":"Visual Studio — VB.NET","badge":"Visual Basic","artCode":"VB.\nNET","artTitle":"ابدأ بفكرة.\nوحوّلها لبرنامج.","topics":["Windows Forms","الشروط والحلقات","نماذج تفاعلية"],"version":1,"department":"نظم المعلومات الأعمال","script":"src/practical/prog.deck.js","slideCount":32,"photoCount":14,"quizCount":3,"demoCount":4}];
 
 const IC = {
-  logo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/></svg>',
   home: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
   moon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   sun: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
@@ -1884,8 +1847,8 @@ function esc(value){
 }
 const LETTERS = ['أ','ب','ج','د','هـ'];
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d }catch(e){ return d } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d }catch{ return d } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch{} }
 };
 
 const SKEY = 'qb.session';
@@ -1920,7 +1883,6 @@ function loadBestScores(){
 const HKEY = 'qb.history.v1';
 const HISTORY_MAX_ENTRIES = 5000;      // hard cap on stored attempts
 const HISTORY_MAX_AGE_DAYS = 400;      // older attempts are dropped
-const SESSION_MAX_ATTEMPTS = 5000;     // safety valve for one giant session
 
 function emptyHistory(){
   return {v:1, attempts:[], sessions:[], streak:{current:0,best:0,lastDay:null}};
@@ -2155,10 +2117,6 @@ function migrateLegacyReview(){
   }
   store.set(MKEY, m);
   return m;
-}
-
-function masteryFor(m, id){
-  return m.items[id] || null;
 }
 
 /* Fold one answer into an already-loaded mastery model. */
@@ -2516,7 +2474,7 @@ function saveExamPrefs(){
   store.set('qb.examSettings', {count:state.examCount, timerEnabled:state.timerEnabled, timerMinutes:state.timerMinutes});
 }
 function saveSession(){
-  if (state.view !== 'quiz' && state.view !== 'result') { try{localStorage.removeItem(SKEY)}catch(e){} return }
+  if (state.view !== 'quiz' && state.view !== 'result') { try{localStorage.removeItem(SKEY)}catch{} return }
   store.set(SKEY, {courseId: state.course.id, mode: state.mode, quiz: state.quiz,
                    answers: state.answers, idx: state.idx, view: state.view,
                    isReview:state.isReview, deadline:state.deadline,
@@ -2592,7 +2550,7 @@ function resumeSession(){
   }
   render(); window.scrollTo(0,0);
 }
-function dropSession(){ try{localStorage.removeItem(SKEY)}catch(e){} }
+function dropSession(){ try{localStorage.removeItem(SKEY)}catch{} }
 
 /* normalise every question into {q, opts:[], ans:int, fig} */
 DATA.forEach(c => c.sections.forEach(s => {
@@ -2660,7 +2618,6 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', sync
 /* ---------- theme ---------- */
 const savedTheme = store.get('qb.theme', null);
 if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
-$('#logoIc').innerHTML = IC.logo;
 $('#waIc').innerHTML = IC.wa;
 $('#homeIc').innerHTML = IC.home;
 $('#anIc').innerHTML = IC.chart;
@@ -2681,6 +2638,13 @@ $('#themeBtn').onclick = () => {
 };
 $('#homeBtn').onclick = () => goHome();
 $('#anBtn').onclick = () => openAnalytics();
+$('#specialtySelect').onchange = event => {
+  const specialty = event.target.value || null;
+  store.set(SPECIALTY_KEY, specialty);
+  renderHome();
+  if (specialty) focusWithoutScroll($('#specialtySelect'));
+  else focusWithoutScroll($('[data-specialty]'));
+};
 
 /* ---------- navigation ---------- */
 function focusWithoutScroll(el){ if (el && el.isConnected) el.focus({preventScroll:true}); }
@@ -2750,6 +2714,7 @@ function render(){
     : inPracticalReader
       ? `${practicalDeckMeta(practical.deckId)?.title || 'العرض العملي'} — العملي | بنك الأسئلة`
       : 'بنك الأسئلة التفاعلي — الفاينل';
+  $('#specialtyControl').hidden = state.view !== 'home';
   if (state.view === 'home') renderHome();
   else if (state.view === 'course') renderCourse();
   else if (state.view === 'practical') renderPractical();
@@ -2763,71 +2728,28 @@ function render(){
 
 function totalQ(c){ return c.sections.reduce((n,s)=>n+s.items.length,0); }
 
-/* ------------------------------------------------------------------ *
- * Home dashboard facts
- *
- * Pure derivation from what already exists (computeAnalytics + the mastery
- * model). No new storage, no new tracking, no changed semantics: everything
- * here answers "what should the student do next?" from data the app already
- * keeps.
- * ------------------------------------------------------------------ */
-
-/* Progress made today, for the welcome strip. Uses the same dayKey() the
- * analytics screen groups by, so the two can never disagree. */
-function todayProgress(){
-  const today = dayKey(Date.now());
-  let answered = 0, correct = 0;
-  for (const a of loadHistory().attempts){
-    if (dayKey(a.t) !== today) continue;
-    answered++;
-    if (a.o === 'correct') correct++;
-  }
-  return { answered, correct };
-}
-
-/* A short, non-judgemental line about where the student stands. */
-function nextStepLine(stats, mastery, reviewCount, best, catalogue = DATA, specialtyChosen = true){
-  if (!specialtyChosen) return 'اختر شعبتك لعرض المقررات المشتركة والاختيارية ومقررات تخصصك.';
-  const available = catalogue.filter(c=>totalQ(c));
-  if (reviewCount) return `عندك ${reviewCount} سؤال مستحق للمراجعة — دي أفضل خطوة دلوقتي.`;
-  if (!available.length) return 'مقررات هذه الشعبة مرتبة، وستظهر الاختبارات هنا فور إضافتها.';
-  const started = available.filter(c=>Object.hasOwn(best,c.id)).length;
-  if (!stats.total) return 'لسه ما جاوبتش أي سؤال. ابدأ بمقرر واحد، والتصحيح هيجيلك فورًا.';
-  if (started < available.length) return `خلصت ${stats.total} محاولة وجاوبت ${stats.uniqueCount} سؤال. باقي ${available.length - started} مقرر متاح ما بدأتهاش.`;
-  return `جاوبت ${stats.uniqueCount} سؤال من ${catalogue.reduce((n,c)=>n+totalQ(c),0)}. كمّل مراجعتك وخلي الفترات تتباعد.`;
-}
-
 function renderHome(){
   const best = loadBestScores();
   const reviewCount = getReviewCount();
   const mastery = masterySummary(Date.now());
   const nextDue = nextDueIn();
   const stats = computeAnalytics();
-  const today = todayProgress();
   const sess = loadSession();
   const resumable = validSession(sess);
   const savedSpecialty = store.get(SPECIALTY_KEY, null);
   const selectedSpecialty = Object.hasOwn(SPECIALTY_OPTIONS, savedSpecialty) ? savedSpecialty : null;
-  const visibleIds = selectedSpecialty
-    ? new Set(['macro','invest','gov','ins',...SPECIALTY_OPTIONS[selectedSpecialty].courses]) : null;
-  const catalogueCourses = visibleIds ? DATA.filter(c=>visibleIds.has(c.id)) : DATA;
-  const totalQuestions = catalogueCourses.reduce((n,c)=>n+totalQ(c),0);
+  $('#specialtySelect').value = selectedSpecialty || '';
+  $('#specialtyControl').hidden = !selectedSpecialty;
 
   /* ---------- 1. welcome ---------- */
   const welcome = `
-  <section class="hm-welcome">
+  <section class="hm-welcome hm-greeting">
     <div class="hm-welcome-copy">
-      <p class="hm-eyebrow">بنك الأسئلة التفاعلي</p>
-      <h1 class="hm-title" tabindex="-1">أهلًا بيك</h1>
-      <p class="hm-lede">${esc(nextStepLine(stats, mastery, reviewCount, best, catalogueCourses, !!selectedSpecialty))}</p>
-      <div class="hm-facts">
-        <div class="hm-fact">
-          <b>${DATA.length}</b><span>مقررات</span>
-        </div>
-        <div class="hm-fact">
-          <b>${today.answered}</b><span>${today.answered ? `محاولة النهاردة · ${today.correct} صح` : 'محاولة النهاردة'}</span>
-        </div>
-      </div>
+      <h1 class="hm-title" tabindex="-1">ذاكر بروقان.. وابدأ من أول محاولة</h1>
+      <p class="hm-greeting-description">أهلًا بيك في بنك الأسئلة التفاعلي؛ مكانك لتذاكر المقررات وتكسب امتيازات التقدم. انزل تحت، اختار مقررك، وابدأ</p>
+    </div>
+    <div class="hm-greeting-art">
+      <img src="src/mascot/home-guide.webp" width="384" height="512" alt="شخصية الموقع تشير إلى أسفل نحو المقررات" fetchpriority="high" decoding="async">
     </div>
   </section>`;
 
@@ -2853,41 +2775,6 @@ function renderHome(){
       <button class="ghost-btn" id="dropBtn">حذف</button>
     </div>
   </section>` : '';
-
-  /* ---------- 3. progress summary ---------- */
-  /* Courses marked "قريبًا" cannot be started, so they must not make the
-     completion ratio permanently impossible or count as unfinished work. */
-  const availableCourses = catalogueCourses.filter(c=>totalQ(c));
-  const startedScores = availableCourses.filter(c=>Object.hasOwn(best,c.id)).map(c=>best[c.id]);
-  const started = startedScores.length;
-  const availableCount = availableCourses.length;
-  const avgBest = started
-    ? Math.round(startedScores.reduce((n,v)=>n+v,0)/started) : 0;
-  const streak = stats.streak && stats.streak.current ? stats.streak.current : 0;
-  const progress = `
-  <section class="hm-progress" aria-label="ملخص تقدمك">
-    <div class="hm-stat">
-      <b class="hm-stat-n">${stats.accuracy}%</b>
-      <span class="hm-stat-k">دقة الإجابات</span>
-      <span class="hm-stat-sub">${stats.total ? `${stats.correct} صح من ${stats.total}` : 'لسه ما فيش محاولات'}</span>
-    </div>
-    <div class="hm-stat">
-      <b class="hm-stat-n">${stats.uniqueCount}</b>
-      <span class="hm-stat-k">سؤال مختلف</span>
-      <span class="hm-stat-sub">${totalQuestions ? `من ${totalQuestions} سؤال في البنك` : 'الاختبارات الجديدة بانتظار الإضافة'}</span>
-    </div>
-    <div class="hm-stat">
-      <b class="hm-stat-n">${started}/${availableCount}</b>
-      <span class="hm-stat-k">مقررات متاحة بدأتها</span>
-      <span class="hm-stat-sub">${!availableCount ? 'بانتظار إضافة الاختبارات' : started ? `متوسط أفضل نتيجة ${avgBest}%` : 'ابدأ الأول'}</span>
-    </div>
-    <div class="hm-stat">
-      <b class="hm-stat-n">${mastery.mastered}</b>
-      <span class="hm-stat-k">سؤال متقن</span>
-      <span class="hm-stat-sub">${mastery.tracked ? `من ${mastery.tracked} في نظام المراجعة` : 'بعد أول حل بيتسجل'}</span>
-    </div>
-    ${streak ? `<div class="hm-streak" title="أيام متتالية بحل أسئلة">${IC.bolt}<b>${streak}</b><span>يوم متصل</span></div>` : ''}
-  </section>`;
 
   /* ---------- 4. smart review ---------- */
   const reviewPanel = `
@@ -3004,17 +2891,11 @@ function renderHome(){
           </button>`).join('')}
       </div>
     </section>`;
-  const specialtySwitch = selectedSpecialty ? `
-    <div class="hm-specialty-switch">
-      <div class="hm-specialty-current"><small>الشعبة المختارة</small>${esc(SPECIALTY_OPTIONS[selectedSpecialty].label)}</div>
-      <button class="ghost-btn" id="changeSpecialty" type="button">تغيير التخصص</button>
-    </div>` : '';
-  const catalog = selectedSpecialty ? `${specialtySwitch}${groupedCourses}` : specialtyPicker;
+  const catalog = selectedSpecialty ? groupedCourses : specialtyPicker;
 
   app.innerHTML = selectedSpecialty ? `
     ${welcome}
     ${resume}
-    ${progress}
     ${reviewPanel}
     ${practicalLaunch}
     ${catalog}` : `${welcome}${catalog}`;
@@ -3023,14 +2904,9 @@ function renderHome(){
     button.onclick = () => {
       store.set(SPECIALTY_KEY, button.dataset.specialty);
       renderHome();
-      focusWithoutScroll($('#changeSpecialty'));
+      focusWithoutScroll($('#specialtySelect'));
     };
   });
-  if ($('#changeSpecialty')) $('#changeSpecialty').onclick = () => {
-    store.set(SPECIALTY_KEY, null);
-    renderHome();
-    focusWithoutScroll($('[data-specialty]'));
-  };
   if ($('#reviewBtn')) $('#reviewBtn').onclick = startReview;
   if ($('#openPracticalBtn')) $('#openPracticalBtn').onclick = openPractical;
   if ($('#resumeBtn')) $('#resumeBtn').onclick = resumeSession;
@@ -4065,7 +3941,7 @@ async function practicalFullscreen(){
     if (document.fullscreenElement) await document.exitFullscreen();
     else if (reader?.requestFullscreen) await reader.requestFullscreen();
     else throw new Error('unsupported');
-  } catch (error) {
+  } catch {
     practicalAnnounce('ملء الشاشة غير متاح داخل هذه المعاينة. افتح الموقع في Chrome أو Edge لتفعيله.');
   }
 }
@@ -4305,7 +4181,7 @@ function renderAnalytics(){
   if (active === 'overview') body = analyticsOverview(st);
   else if (active === 'courses') body = analyticsCourses(st);
   else if (active === 'weak') body = analyticsWeak(st);
-  else body = analyticsSessions(st);
+  else body = analyticsSessions();
 
   app.innerHTML = `${header}${tabs}<div id="anBody" role="tabpanel" aria-labelledby="anTab-${active}" tabindex="0">${body}</div>`;
   $('#anBack').onclick = goHome;
@@ -4360,10 +4236,6 @@ function wireAnActions(){
 }
 
 function analyticsOverview(st){
-  const pctBar = (pct, color) =>
-    `<div class="an-bar"><span class="lbl"></span><span class="val">${pct}%</span>
-       <div class="track"><i style="width:${pct}%;background:${color}"></i></div></div>`;
-
   const days = recentDays(14);
   const maxDay = Math.max(1, ...days.map(d => (st.byDay[d]?.total) || 0));
   const chart = days.map(d => {
@@ -4546,7 +4418,7 @@ function analyticsWeak(st){
     </div>` : ''}`;
 }
 
-function analyticsSessions(st){
+function analyticsSessions(){
   const h = loadHistory();
   const sessions = h.sessions.slice(-40).reverse();
   const finished = sessions.filter(s => s.finished);
@@ -4675,7 +4547,6 @@ function goToExamQuestion(index){
 
 function renderQuiz(){
   saveSession();
-  const c = state.course;
   const exam = state.mode === 'exam';
   if (!state.quiz.length){
     app.innerHTML = '<div class="empty">لا توجد أسئلة في الاختيار الحالي.</div>';
@@ -4799,7 +4670,7 @@ function finish(timeExpired=false){
     state.examRecorded=true;
   }
   state.view='result';state.reviewed=true;
-  const {ok,bad}=scoreNow(),total=state.quiz.length,pct=total?Math.round(ok/total*100):0;
+  const {ok}=scoreNow(),total=state.quiz.length,pct=total?Math.round(ok/total*100):0;
   const best=loadBestScores();
   const realCourse = !state.isReview && DATA.some(c=>c.id===state.course?.id && totalQ(c));
   if(realCourse && (!Object.hasOwn(best,state.course.id)||pct>best[state.course.id])){
@@ -4814,7 +4685,13 @@ function renderResult(){
   const total = state.quiz.length;
   const pct = total? Math.round(ok/total*100) : 0;
   const color = pct>=80 ? 'var(--ok)' : pct>=50 ? 'var(--warn)' : 'var(--bad)';
-  const msg = pct>=90 ? 'ممتاز جدًا! جاهز للفاينل' : pct>=75 ? 'نتيجة قوية، كمّل مراجعة الأخطاء' : pct>=50 ? 'أساس جيد — راجع الأسئلة التي أخطأت فيها.' : 'محاولة أولى، ركّز على المراجعة ثم أعد المحاولة.';
+  const encouragement = pct>=90
+    ? {message:'ممتاز جدًا! جاهز للفاينل', image:'src/mascot/encouragement-1.webp'}
+    : pct>=75
+      ? {message:'نتيجة قوية، كمّل مراجعة الأخطاء', image:'src/mascot/encouragement-2.webp'}
+      : pct>=50
+        ? {message:'أساس جيد — راجع الأسئلة التي أخطأت فيها.', image:'src/mascot/encouragement-3.webp'}
+        : {message:'محاولة أولى، ركّز على المراجعة ثم أعد المحاولة.', image:'src/mascot/encouragement-4.webp'};
   const wrong = state.quiz.map((q,i)=>({q,i,a:state.answers[i]}))
     .filter(x=>x.a===undefined||x.a===-1||x.a!==x.q.ans);
   const skipped = state.quiz.filter((q,i)=>state.answers[i]===undefined || state.answers[i]===-1).length;
@@ -4829,8 +4706,13 @@ function renderResult(){
   app.innerHTML = `
   <div class="result">
     <div class="ring" style="--p:${pct};--rc:${color}"><div><b style="color:${color}">${pct}%</b><span>${ok} من ${total}</span></div></div>
-    <h2 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':msg}</h2>
-    <p class="rsub">${esc(state.course.title)}${state.timeExpired?' • تم تسليم الإجابات تلقائيًا':''}${skipped?` • ${skipped} سؤال بدون إجابة`:''}</p>
+    <div class="result-encouragement">
+      <img class="result-mascot" src="${encouragement.image}" width="256" height="341" alt="" aria-hidden="true" decoding="async">
+      <div class="result-copy">
+        <h2 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':encouragement.message}</h2>
+        <p class="rsub">${esc(state.course.title)}${state.timeExpired?' • تم تسليم الإجابات تلقائيًا':''}${skipped?` • ${skipped} سؤال بدون إجابة`:''}</p>
+      </div>
+    </div>
     <div class="rstats">
       <div class="rstat"><b style="color:var(--ok)">${ok}</b><span>صحيحة</span></div>
       <div class="rstat"><b style="color:var(--bad)">${bad}</b><span>خاطئة</span></div>

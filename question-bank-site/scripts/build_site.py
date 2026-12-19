@@ -17,7 +17,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
@@ -334,14 +334,15 @@ def atomic_write(path: Path, content: str) -> None:
 
 def compute_build_id(html: str, sw_template: str,
                      practical_scripts: list[tuple[Path, str]],
-                     practical_captures: list[Path]) -> str:
+                     practical_captures: list[Path],
+                     pwa_assets: Sequence[Path] = ()) -> str:
     """Version every cached byte, including payloads absent from the shell."""
     fingerprint = hashlib.sha256(html.encode("utf-8"))
     fingerprint.update(sw_template.encode("utf-8"))
     for _, deck_script in practical_scripts:
         fingerprint.update(deck_script.encode("utf-8"))
-    for capture in practical_captures:
-        fingerprint.update(capture.read_bytes())
+    for asset in [*practical_captures, *pwa_assets]:
+        fingerprint.update(asset.read_bytes())
     return fingerprint.hexdigest()[:12]
 
 
@@ -378,7 +379,11 @@ def main() -> int:
         raise BuildError("src/pwa/sw.js must contain exactly one __BUILD_ID__ placeholder")
     # Roll the runtime cache when the worker itself, a lazy deck, or a capture
     # changes too, even if the lightweight shell HTML stayed byte-identical.
-    build_id = compute_build_id(html, sw_template, practical_scripts, practical_captures)
+    pwa_assets = [PWA / "manifest.json", PWA / "favicon-32-v2.png", PWA / "apple-touch-icon-v2.png"]
+    pwa_assets.extend(SRC.parent / icon["src"] for icon in manifest["icons"])
+    pwa_assets.extend(SRC / "mascot" / f"encouragement-{index}.webp" for index in range(1, 5))
+    pwa_assets.append(SRC / "mascot" / "home-guide.webp")
+    build_id = compute_build_id(html, sw_template, practical_scripts, practical_captures, pwa_assets)
     sw = sw_template.replace("__BUILD_ID__", build_id, 1)
     manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
 

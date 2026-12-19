@@ -107,6 +107,18 @@ class SourceLayoutTests(unittest.TestCase):
         for relative in build_site.FONT_SOURCES:
             self.assertTrue((ROOT / "src" / relative).is_file(), relative)
 
+    def test_home_guide_webp_is_reproducible_from_its_png_source(self):
+        source = ROOT / "src/mascot/home-guide.png"
+        output = ROOT / "src/mascot/home-guide.webp"
+        self.assertTrue(source.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+        webp = output.read_bytes()
+        self.assertGreaterEqual(len(webp), 16)
+        self.assertEqual(webp[:4], b"RIFF")
+        self.assertEqual(webp[8:12], b"WEBP")
+        generator = (ROOT / "scripts/make_icons.py").read_text(encoding="utf-8")
+        self.assertIn('HOME_GUIDE_SOURCE = PWA.parent / "mascot" / "home-guide.png"', generator)
+        self.assertIn('output = HOME_GUIDE_SOURCE.with_suffix(".webp")', generator)
+
     def test_local_fonts_are_embeddable_assets(self):
         self.assertTrue(build_site.asset_data_uri(build_site.FONT_SOURCES[0], "font/woff2", b"wOF2").startswith("data:font/woff2;base64,"))
 
@@ -162,17 +174,21 @@ class SourceLayoutTests(unittest.TestCase):
             capture = Path(folder) / "capture.webp"
             capture.write_bytes(b"capture-v1")
             scripts = [(Path("db.deck.js"), "deck-v1")]
-            original = build_site.compute_build_id("shell-v1", "worker-v1", scripts, [capture])
+            icon = Path(folder) / "icon.png"
+            icon.write_bytes(b"icon-v1")
+            original = build_site.compute_build_id("shell-v1", "worker-v1", scripts, [capture], [icon])
             changed = {
-                build_site.compute_build_id("shell-v2", "worker-v1", scripts, [capture]),
-                build_site.compute_build_id("shell-v1", "worker-v2", scripts, [capture]),
-                build_site.compute_build_id("shell-v1", "worker-v1", [(Path("db.deck.js"), "deck-v2")], [capture]),
+                build_site.compute_build_id("shell-v2", "worker-v1", scripts, [capture], [icon]),
+                build_site.compute_build_id("shell-v1", "worker-v2", scripts, [capture], [icon]),
+                build_site.compute_build_id("shell-v1", "worker-v1", [(Path("db.deck.js"), "deck-v2")], [capture], [icon]),
             }
             capture.write_bytes(b"capture-v2")
-            changed.add(build_site.compute_build_id("shell-v1", "worker-v1", scripts, [capture]))
+            changed.add(build_site.compute_build_id("shell-v1", "worker-v1", scripts, [capture], [icon]))
+            icon.write_bytes(b"icon-v2")
+            changed.add(build_site.compute_build_id("shell-v1", "worker-v1", scripts, [capture], [icon]))
             self.assertRegex(original, r"^[0-9a-f]{12}$")
             self.assertNotIn(original, changed)
-            self.assertEqual(len(changed), 4)
+            self.assertEqual(len(changed), 5)
 
     def test_template_has_one_slot_for_each_inline_bundle(self):
         template = (ROOT / "src/app_template.html").read_text(encoding="utf-8")

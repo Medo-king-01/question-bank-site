@@ -12,7 +12,6 @@
 const HKEY = 'qb.history.v1';
 const HISTORY_MAX_ENTRIES = 5000;      // hard cap on stored attempts
 const HISTORY_MAX_AGE_DAYS = 400;      // older attempts are dropped
-const SESSION_MAX_ATTEMPTS = 5000;     // safety valve for one giant session
 
 function emptyHistory(){
   return {v:1, attempts:[], sessions:[], streak:{current:0,best:0,lastDay:null}};
@@ -247,10 +246,6 @@ function migrateLegacyReview(){
   }
   store.set(MKEY, m);
   return m;
-}
-
-function masteryFor(m, id){
-  return m.items[id] || null;
 }
 
 /* Fold one answer into an already-loaded mastery model. */

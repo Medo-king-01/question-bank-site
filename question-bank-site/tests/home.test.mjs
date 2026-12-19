@@ -7,11 +7,9 @@
  * and, where a number is shown, compares it against computeAnalytics() rather
  * than a hard-coded guess — the home page must never invent its own maths.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
-  group, it, assert, eq, includes, excludes,
-  boot, ev, ROOT, clickCourseSection, startQuizByClick, text,
+  group, it, assert, eq, includes,
+  boot, ev, clickCourseSection, startQuizByClick, text,
 } from './harness.mjs';
 
 /* Section order on the rendered page, by class. */
@@ -32,33 +30,31 @@ function seedMastery(window, count, { dueOffset = -3600e3, level = 0 } = {}) {
 }
 
 group('HOME · reading order', () => {
-  it('puts the sections in priority order', () => {
+  it('keeps the welcome first, removes the screenshot progress cards, and preserves the catalogue', () => {
     const { document } = boot();
     const order = homeOrder(document);
     eq(order[0], 'hm-welcome', 'welcome must come first');
-    eq(order[1], 'hm-progress', 'progress summary follows when there is no session');
-    eq(order[2], 'hm-review', 'smart review comes before the catalogue');
-    assert(order.includes('hm-course-group'), 'grouped course sections missing');
-    eq(order[order.length - 1], 'hm-course-group', 'course groups must come last');
+    eq(document.querySelector('.hm-progress'), null, 'the screenshot progress panel should be removed');
+    assert(order.includes('hm-review'), 'smart review section should remain available');
+    assert(order.includes('hm-course-group'), 'grouped course sections should remain');
+    eq(order[order.length - 1], 'hm-course-group', 'course groups must stay at the end');
   });
 
-  it('places the MIS practical launcher after smart review and before the catalogue', () => {
+  it('keeps the practical launcher and existing specialty grouping', () => {
     const mis = boot({ seed: { 'qb.specialty': 'mis' } });
-    eq(homeOrder(mis.document).slice(0, 5), [
-      'hm-welcome', 'hm-progress', 'hm-review', 'hm-practical', 'hm-specialty-switch',
-    ], 'MIS practical order');
+    assert(homeOrder(mis.document).includes('hm-practical'), 'MIS practical launcher was removed');
+    assert(homeOrder(mis.document).includes('hm-course-group'), 'MIS course groups were removed');
     const commerce = boot({ seed: { 'qb.specialty': 'commerce' } });
     assert(!homeOrder(commerce.document).includes('hm-practical'),
       'the MIS practical launcher must not leak into Commerce');
   });
 
-  it('slots the resume card directly under the welcome when a session exists', () => {
+  it('keeps session resume directly under the welcome when a session exists', () => {
     const first = boot();
     clickCourseSection(first.document, first.window, 'db');
     startQuizByClick(first.document);
     const saved = first.window.localStorage.getItem('qb.session');
-
-    const { document } = boot({ storage: { 'qb.session': saved } });  // raw string
+    const { document } = boot({ storage: { 'qb.session': saved } });
     const order = homeOrder(document);
     eq(order[0], 'hm-welcome', 'welcome first even with a session');
     eq(order[1], 'hm-resume', 'resume must sit right under the welcome');
@@ -71,73 +67,19 @@ group('HOME · reading order', () => {
 });
 
 group('HOME · welcome', () => {
-  it('shows the courses count and today attempts without a total-question fact', () => {
-    const { document, window } = boot();
-    const facts = [...document.querySelectorAll('.hm-fact b')].map((b) => b.textContent.trim());
-    eq(facts[0], String(ev(window, 'DATA.length')), 'course count');
-    eq(facts[1], '0', 'today counter must start at zero');
-    eq(facts.length, 2, 'welcome should not show a total-question fact');
-  });
-
-  it('greets a brand-new visitor with a starting suggestion, not a fake statistic', () => {
+  it('shows the requested title and description without old welcome counters', () => {
     const { document } = boot();
-    const lede = document.querySelector('.hm-lede').textContent;
-    assert(/ما جاوبتش|ابدأ/.test(lede), `unexpected first-run copy: ${lede}`);
-    /* Facts are [courses, today's attempts]. */
-    const facts = [...document.querySelectorAll('.hm-fact b')].map((b) => b.textContent.trim());
-    eq(facts[1], '0', 'today counter must start at zero');
-    excludes(text(document), 'NaN', 'a missing value leaked into the page');
-  });
-
-  it('counts today attempts through the same dayKey the analytics screen uses', () => {
-    const { document, window } = boot();
-    const ids = Object.keys(ev(window, 'ITEMS')).slice(0, 5);
-    // Three attempts today, two yesterday: only three may be counted.
-    const today = Date.now();
-    ev(window, `(() => {
-      const h = loadHistory();
-      const ids = ${JSON.stringify(ids)};
-      ids.forEach((id, i) => h.attempts.push({
-        t: i < 3 ? ${today} - i * 60000 : ${today} - 86400000 * 2,
-        c: 'ethics', s: 'mcq', id, o: i === 0 ? 'wrong' : 'correct', a: 0, ans: 0,
-      }));
-      saveHistory(h);
-      renderHome();
-    })()`);
-    const facts = [...document.querySelectorAll('.hm-fact b')].map((b) => b.textContent.trim());
-    eq(facts[1], '3', 'today counter must ignore older attempts');
-    const expected = ev(window, 'computeAnalytics().accuracy');
-    includes(text(document), `${expected}%`, 'progress accuracy must match the analytics');
-  });
-});
-
-group('HOME · progress summary', () => {
-  it('reports the same accuracy as the analytics screen', () => {
-    const { document, window } = boot();
-    clickCourseSection(document, window, 'db');
-    startQuizByClick(document);
-    const ans = ev(window, 'state.quiz[0].ans');
-    document.querySelectorAll('.opt')[ans].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    ev(window, 'goHome()');
-
-    const expected = ev(window, 'computeAnalytics().accuracy');
-    const shown = document.querySelector('.hm-stat-n').textContent.trim().replace('%', '');
-    eq(shown, String(expected), 'home accuracy disagrees with computeAnalytics');
-  });
-
-  it('shows zeroes rather than blanks or NaN before any activity', () => {
-    const { document } = boot();
-    const values = [...document.querySelectorAll('.hm-stat-n')].map((n) => n.textContent.trim());
-    eq(values.length, 4, 'four progress stats expected');
-    values.forEach((v) => {
-      assert(v && v !== 'undefined' && v !== 'NaN' && v !== '%', `bad stat value: ${v}`);
-    });
-  });
-
-  it('counts started courses from the best-score map', () => {
-    const { document } = boot({ seed: { 'qb.best': { db: 80, prog: 55, __search: 100 } } });
-    const started = [...document.querySelectorAll('.hm-stat-n')].map((n) => n.textContent.trim());
-    eq(started[2], '2/6', 'only populated catalogue courses are startable');
+    eq(document.querySelector('.hm-title').textContent.trim(), 'ذاكر بروقان.. وابدأ من أول محاولة', 'welcome title mismatch');
+    eq(document.querySelector('.hm-greeting-description').textContent.trim(),
+      'أهلًا بيك في بنك الأسئلة التفاعلي؛ مكانك لتذاكر المقررات وتكسب امتيازات التقدم. انزل تحت، اختار مقررك، وابدأ',
+      'welcome description mismatch');
+    const guide = document.querySelector('.hm-greeting-art img');
+    assert(guide, 'home page guide artwork is missing');
+    eq(guide.getAttribute('src'), 'src/mascot/home-guide.webp', 'unexpected guide image path');
+    assert(guide.alt.includes('تشير إلى أسفل'), 'guide image needs meaningful alt text');
+    eq(document.querySelectorAll('.hm-eyebrow, .hm-fact, .hm-lede').length, 0,
+      'old welcome labels/counters remain');
+    eq(document.querySelector('.hm-progress'), null, 'old screenshot progress panel remains');
   });
 });
 
@@ -195,7 +137,9 @@ group('HOME · course list', () => {
   it('asks first-time visitors for a branch before showing courses', () => {
     const { document, window } = boot({ seed: { 'qb.specialty': null } });
     eq(document.querySelectorAll('[data-course]').length, 0, 'courses must stay hidden before branch selection');
-    eq(document.querySelectorAll('[data-specialty]').length, 2, 'both branches must be available');
+    const control = document.querySelector('#specialtyControl');
+    eq(control.hidden, true, 'header change control should appear only after a specialty is chosen');
+    eq(document.querySelectorAll('[data-specialty]').length, 2, 'both first-choice options must be visible');
     document.querySelector('[data-specialty="commerce"]').click();
     eq(JSON.parse(window.localStorage.getItem('qb.specialty')), 'commerce', 'branch choice was not saved');
     eq([...document.querySelectorAll('[data-course]')].map((card) => card.dataset.course),
@@ -204,7 +148,7 @@ group('HOME · course list', () => {
   });
 
   it('shows shared, elective, and selected-specialty courses, with a way to change later', () => {
-    const { document } = boot();
+    const { document, window } = boot();
     const groups = [...document.querySelectorAll('.hm-course-group')].map((group) => ({
       title: group.querySelector('.hm-h2').textContent.trim(),
       courses: [...group.querySelectorAll('[data-course]')].map((card) => card.dataset.course),
@@ -214,11 +158,31 @@ group('HOME · course list', () => {
       { title: 'المقررات الاختيارية المشتركة', courses: ['gov', 'ins'] },
       { title: 'مقررات تخصص نظم المعلومات الأعمال', courses: ['prog', 'db'] },
     ], 'course grouping changed');
-    document.querySelector('#changeSpecialty').click();
+    const selector = document.querySelector('#specialtySelect');
+    selector.value = '';
+    selector.dispatchEvent(new window.Event('change', {bubbles:true}));
     eq(document.querySelectorAll('[data-course]').length, 0, 'course cards should hide during branch change');
+    eq(document.querySelector('#specialtyControl').hidden, true, 'header switch should hide until a specialty is chosen');
     document.querySelector('[data-specialty="commerce"]').click();
     eq(document.querySelector('[data-course="acct"]') !== null, true, 'new branch courses did not load');
     eq(document.querySelector('[data-course="prog"]'), null, 'previous branch courses remained visible');
+  });
+
+  it('keeps specialty selection in the header across home and course navigation', () => {
+    const { document, window } = boot({ seed: { 'qb.specialty': null } });
+    const control = document.querySelector('#specialtyControl');
+    const selector = document.querySelector('#specialtySelect');
+    assert(control && control.hidden, 'header selector should wait until the user chooses a specialty');
+    assert(document.querySelector('.hm-specialty-picker'), 'first-choice cards should be shown initially');
+    document.querySelector('[data-specialty="mis"]').click();
+    assert(!control.hidden, 'header selector should appear after choosing a specialty');
+    eq(document.querySelector('.hm-specialty-picker'), null, 'first-choice cards should be replaced by courses');
+    assert(document.querySelector('[data-course="db"]'), 'MIS catalogue did not load after the choice');
+    document.querySelector('[data-course="db"]').click();
+    eq(control.hidden, true, 'specialty selector should be limited to the home view');
+    ev(window, 'goHome()');
+    eq(control.hidden, false, 'specialty selector should return with home');
+    eq(selector.value, 'mis', 'current specialty should remain selected');
   });
 
   it('uses native course buttons so Enter and Space work without a polyfill', () => {
@@ -273,178 +237,14 @@ group('HOME · course list', () => {
   });
 });
 
-group('HOME · progress grid', () => {
-  /* ------------------------------------------------------------------ *
-   * A model of CSS Grid auto-placement, because jsdom has no layout engine
-   * and "the pill looks lower" is not a test.
-   *
-   * Item shape matters here. Items are objects:
-   *     { kind: 'stat' }                  a statistic
-   *     { kind: 'streak' }                the streak badge, auto-placed
-   *     { kind: 'streak', row: 2 }        the streak badge, explicitly placed
-   * An earlier version of this helper compared the whole item to the string
-   * 'streak', so an object item never matched, every fixture was laid out as
-   * a plain statistic, and the "pinned" case silently stopped testing the pin.
-   * The recognised shape is now explicit and asserted below.
-   * ------------------------------------------------------------------ */
-  const isStreak = (item) => Boolean(item) && item.kind === 'streak';
-
-  const layout = (items, cols) => {
-    const occupied = new Set();
-    const placed = new Map();
-
-    /* Spec order: items with an explicit row are placed before auto items. */
-    for (const [i, item] of items.entries()) {
-      if (!isStreak(item) || item.row == null) continue;
-      for (let c = 1; c <= cols; c++) occupied.add(`${item.row}:${c}`);
-      placed.set(i, { row: item.row, col: 1, span: cols });
-    }
-
-    let row = 1, col = 1;
-    for (const [i, item] of items.entries()) {
-      if (placed.has(i)) continue;
-      const span = isStreak(item) ? cols : 1;
-      for (;;) {
-        if (col + span - 1 > cols) { row++; col = 1; continue; }
-        const cells = Array.from({ length: span }, (_, k) => `${row}:${col + k}`);
-        if (cells.some((c) => occupied.has(c))) { col++; continue; }
-        cells.forEach((c) => occupied.add(c));
-        placed.set(i, { row, col, span });
-        col += span;
-        break;
-      }
-    }
-
-    /* Return rows -> item indices, so assertions can name what landed where. */
-    const rows = {};
-    for (const [i, p] of placed) (rows[p.row] ||= []).push(i);
-    return rows;
-  };
-
-  /* A five-item page: four statistics then the badge, matching the markup. */
-  const page = (streakRow = null) => [
-    { kind: 'stat' }, { kind: 'stat' }, { kind: 'stat' }, { kind: 'stat' },
-    streakRow == null ? { kind: 'streak' } : { kind: 'streak', row: streakRow },
-  ];
-
-  it('recognises the streak item by kind, not by identity', () => {
-    /* Guards the helper itself: if this drifts, every assertion below turns
-       into a tautology that passes against broken CSS. */
-    eq(isStreak({ kind: 'streak' }), true, 'a streak object must be recognised');
-    eq(isStreak({ kind: 'streak', row: 2 }), true, 'a pinned streak object must be recognised');
-    eq(isStreak({ kind: 'stat' }), false, 'a stat must not be mistaken for the streak');
-  });
-
-  it('keeps the streak last in DOM order, after all four statistics', () => {
-    const { document, window } = boot();
-    window.localStorage.setItem('qb.history.v1', JSON.stringify({
-      v: 1, sessions: [], streak: { current: 4, best: 9 }, attempts: [],
-    }));
-    ev(window, 'renderHome()');
-
-    const progress = document.querySelector('.hm-progress');
-    const kinds = [...progress.children].map((el) =>
-      (el.classList.contains('hm-streak') ? 'streak' : 'stat'));
-    eq(kinds, ['stat', 'stat', 'stat', 'stat', 'streak'], 'streak must follow the stats');
-  });
-
-  it('does not pin the streak to a row, so 2x2 stays a 2x2', () => {
-    /* Reads the stylesheet rather than the DOM: the streak only renders when a
-       history exists, and checking the DOM bailed out silently in that case. */
-    const sheet = readFileSync(join(ROOT, 'index.html'), 'utf8');
-    const css = sheet.slice(sheet.indexOf('<style>'), sheet.indexOf('</style>'));
-    const at = css.indexOf('.hm-streak{');
-    assert(at > -1, 'the .hm-streak rule is missing from the stylesheet');
-    const decl = css.slice(at, css.indexOf('}', at));
-
-    assert(!/grid-row\s*:/.test(decl),
-      'the streak must not declare an explicit grid-row: it would claim a row '
-      + 'before auto-placement and break the 2x2 block at two columns');
-    assert(/grid-column\s*:\s*1\s*\/\s*-1/.test(decl),
-      'the streak must still span the full row so it never sits beside a stat');
-  });
-
-  it('lays out as a 2x2 block with the streak underneath at two columns', () => {
-    const rows = layout(page(), 2);
-    eq(Object.keys(rows).length, 3, 'two stats rows plus one streak row');
-    eq(rows[1].length, 2, 'row 1 holds statistics 1 and 2');
-    eq(rows[2].length, 2, 'row 2 holds statistics 3 and 4');
-    eq(rows[3], [4], 'the streak sits alone on row 3');
-  });
-
-  it('breaks the 2x2 block when the streak is pinned to row 2', () => {
-    /* The fixture now really pins. What pinning actually does at two columns
-       is not "strand one stat" -- the badge claims row 2, so the last two
-       statistics are pushed to row 3 and the badge ends up sandwiched
-       *between* the stats instead of sitting below them. */
-    const pinned = layout(page(2), 2);
-    const flowing = layout(page(), 2);
-
-    eq(Object.keys(pinned).length, 3, 'pinning still produces three rows');
-    eq(pinned[2], [4], 'the pinned streak owns row 2 outright');
-    eq(pinned[3], [2, 3], 'statistics 3 and 4 are pushed to row 3');
-    assert(pinned[2].length < 2, 'row 2 is no longer a 2x2 pair');
-
-    /* The badge must end up below every statistic. Pinning violates that. */
-    const streakBelow = (rows) => rows[3] && rows[3].includes(4);
-    eq(streakBelow(flowing), true, 'flowing: streak is the last row');
-    eq(streakBelow(pinned), false, 'pinned: streak sits above two statistics');
-  });
-
-  it('keeps a single row of four stats plus the streak on wide screens', () => {
-    const flowing = layout(page(), 4);
-    eq(flowing[1].length, 4, 'all four stats share row 1');
-    eq(flowing[2], [4], 'the streak is the second row');
-
-    /* At four columns pinning and flowing produce the same picture, which is
-       exactly why this bug survived a wide-screen check. Assert they agree
-       here -- and the test below asserts they disagree at two columns. */
-    const pinned = layout(page(2), 4);
-    eq(pinned[1].length, 4, 'pinned: four stats still fit row 1');
-    eq(pinned[2], [4], 'pinned: streak still lands on row 2');
-    eq(JSON.stringify(pinned), JSON.stringify(flowing),
-      'wide screens cannot tell the two placements apart');
-  });
-
-  it('distinguishes the two placements with the model alone', () => {
-    /* Isolation check: no stylesheet, no DOM -- only the placement model. If
-       this ever passes for a pinned fixture, the model is broken again and
-       every assertion above becomes decorative. */
-    const flowing = layout(page(), 2);
-    const pinned = layout(page(2), 2);
-    assert(JSON.stringify(flowing) !== JSON.stringify(pinned),
-      'the model cannot tell a pinned streak from a flowing one');
-
-    eq(flowing[3], [4], 'flowing: the badge is the last row');
-    eq(pinned[3], [2, 3], 'pinned: statistics are displaced below the badge');
-    assert(!pinned[3].includes(4), 'pinned: the badge is no longer last');
-  });
-
-  it('matches the placement the browser would produce at the two review widths', () => {
-    /* 768px resolves to five auto-fit columns; 390px hits the two-column rule. */
-    const wide = layout(page(), 5);
-    eq(wide[1].length, 4, '768px: four stats in one row');
-    eq(wide[2], [4], '768px: streak directly beneath them');
-
-    const narrow = layout(page(), 2);
-    eq(narrow[1].length, 2, '390px: first pair');
-    eq(narrow[2].length, 2, '390px: second pair');
-    eq(narrow[3], [4], '390px: streak on its own row');
-
-    /* The whole point of the review note: the two widths disagree. */
-    assert(JSON.stringify(layout(page(), 2)) !== JSON.stringify(layout(page(2), 2)),
-      'at two columns a pinned streak must produce a different layout');
-  });
-});
-
 group('HOME · states', () => {
   it('renders in dark mode without losing any section', () => {
     const { document, window } = boot();
     document.documentElement.setAttribute('data-theme', 'dark');
     ev(window, 'renderHome()');
     const order = homeOrder(document);
-    assert(order.includes('hm-welcome') && order.includes('hm-progress')
-      && order.includes('hm-review') && order.includes('hm-course-group'), 'dark mode lost sections');
+    assert(order.includes('hm-welcome') && !order.includes('hm-progress')
+      && order.includes('hm-review') && order.includes('hm-course-group'), 'dark mode lost the intended layout');
     eq(document.querySelectorAll('[data-course]').length, 6, 'dark mode lost selected-branch course cards');
   });
 

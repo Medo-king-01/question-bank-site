@@ -112,7 +112,7 @@ export function boot({ seed = {}, storage = null } = {}) {
       dueCount, dueQuestions, masterySummary, masteryBars, nextDueIn, masteryPanel, daysUntil,
       searchCourse, normaliseArabic, matchQuestion, paintSearchResults,
       MASTERY_INTERVALS, MASTERY_MAX_LEVEL, MASTERY_MASTERED,
-      renderHome, totalQ, todayProgress, masterySummary, nextStepLine,
+      renderHome, totalQ,
       PRACTICAL_DECKS, practical, practicalData, practicalDeckMeta, practicalDeckProgress,
       registerPracticalDeck, openPractical, openPresentation, renderPractical, renderPresentation,
       practicalGoTo, practicalNext, practicalPrev, practicalReplay, choosePracticalAnswer,
@@ -145,7 +145,7 @@ const API_NAMES = ['state', 'DATA', 'esc', 'formatRemaining', 'finish', 'goHome'
   'unansweredQuestions', 'dayKey', 'recentDays', 'ITEMS', 'accuracyOf',
   'loadMastery', 'updateMastery', 'dueCount', 'dueQuestions', 'masterySummary',
   'masteryBars', 'nextDueIn', 'masteryPanel', 'daysUntil', 'searchCourse', 'normaliseArabic', 'matchQuestion', 'paintSearchResults', 'MASTERY_INTERVALS', 'MASTERY_MAX_LEVEL', 'MASTERY_MASTERED',
-  'renderHome', 'totalQ', 'todayProgress', 'nextStepLine',
+  'renderHome', 'totalQ',
   'PRACTICAL_DECKS', 'practical', 'practicalData', 'practicalDeckMeta', 'practicalDeckProgress',
   'registerPracticalDeck', 'openPractical', 'openPresentation', 'renderPractical', 'renderPresentation',
   'practicalGoTo', 'practicalNext', 'practicalPrev', 'practicalReplay', 'choosePracticalAnswer',
@@ -178,8 +178,15 @@ export function clickCourse(doc, courseId) {
   let card = cardByCourse(doc, courseId);
   if (!card) {
     const branch = ['acct', 'ethics'].includes(courseId) ? 'commerce' : 'mis';
-    doc.querySelector('#changeSpecialty')?.click();
-    doc.querySelector(`[data-specialty="${branch}"]`)?.click();
+    const choice = doc.querySelector(`[data-specialty="${branch}"]`);
+    if (choice) choice.click();
+    else {
+      const selector = doc.querySelector('#specialtySelect');
+      if (selector){
+        selector.value = branch;
+        selector.dispatchEvent(new doc.defaultView.Event('change', {bubbles:true}));
+      }
+    }
     card = cardByCourse(doc, courseId);
   }
   if (!card) throw new Failure(`course card not found: ${courseId}`);

@@ -16,10 +16,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="بنك الأسئلة التفاعلي — الفاينل">
 <meta name="twitter:description" content="بنك أسئلة الفاينل التفاعلي مع تصحيح فوري وشرح">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e52729'/%3E%3Cpath d='M18 40l7-16h5l7 16h-5l-1.4-3.6h-6.2L23 40h-5zm7.7-7.4h4.6L28 26.7l-2.3 5.9z' fill='%23ecebeb'/%3E%3Cpath d='M39 25.5l3.4 3.4 6-6.4' fill='none' stroke='%23e97371' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="src/pwa/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="src/pwa/favicon-32.png">
+
+<link rel="manifest" href="manifest.json?v=icons-2">
+<link rel="apple-touch-icon" href="src/pwa/apple-touch-icon-v2.png">
+<link rel="icon" type="image/png" sizes="32x32" href="src/pwa/favicon-32-v2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="بنك الأسئلة">
@@ -31,7 +31,15 @@ __CSS_BUNDLE__
 <a class="skip-link" href="#app">تخطَّ إلى المحتوى الرئيسي</a>
 <header class="top">
   <div class="wrap inner">
-    <div class="brand"><div class="logo" id="logoIc"></div><span>بنك الأسئلة التفاعلي</span></div>
+    <div class="brand"><img class="brand-logo" src="src/pwa/icon-512-v2.png" width="44" height="44" alt=""><span>بنك الأسئلة التفاعلي</span></div>
+    <div class="top-specialty" id="specialtyControl" hidden>
+      <label class="sr-only" for="specialtySelect">اختيار التخصص</label>
+      <select id="specialtySelect" aria-label="اختيار التخصص" dir="rtl">
+        <option value="">اختار التخصص</option>
+        <option value="mis">نظم المعلومات الأعمال</option>
+        <option value="commerce">علوم تجارية</option>
+      </select>
+    </div>
     <div class="spacer"></div>
     <button class="icon-btn ghost" id="anBtn" title="تحليلات الأداء" aria-label="تحليلات الأداء"><span id="anIc"></span><span class="lbl"> التحليلات</span></button>
     <button class="icon-btn ghost" id="homeBtn" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية"><span id="homeIc" aria-hidden="true"></span><span class="lbl">الرئيسية</span></button>

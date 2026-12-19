@@ -11,9 +11,9 @@
  * user still gets the last one they loaded.
  */
 /* CACHE_VERSION is filled in at build time from a hash of the generated
- * index.html, this worker template, and the lazy practical decks/captures, so
- * shipping new content rolls the cache over automatically with no manual bump. */
-const CACHE_VERSION = 'b3df36df292b';
+ * index.html, PWA icon/result-character assets, and lazy practical decks /
+ * captures, so shipping any cached content rolls the cache over automatically. */
+const CACHE_VERSION = '8175937c1f1b';
 const CACHE_NAME = 'question-bank-' + CACHE_VERSION;
 
 /* Everything the app needs to boot with no network. Paths are relative to the
@@ -32,11 +32,16 @@ const REQUIRED = [
 
 const OPTIONAL = [
   './',
-  './manifest.json',
-  './src/pwa/icon-192.png',
-  './src/pwa/icon-512.png',
-  './src/pwa/icon-maskable-512.png',
-  './src/pwa/apple-touch-icon.png',
+  './manifest.json?v=icons-2',
+  './src/pwa/icon-192-v2.png',
+  './src/pwa/icon-512-v2.png',
+  './src/pwa/apple-touch-icon-v2.png',
+  './src/pwa/favicon-32-v2.png',
+  './src/mascot/encouragement-1.webp',
+  './src/mascot/encouragement-2.webp',
+  './src/mascot/encouragement-3.webp',
+  './src/mascot/encouragement-4.webp',
+  './src/mascot/home-guide.webp',
 ];
 
 self.addEventListener('install', (event) => {
@@ -74,7 +79,7 @@ self.addEventListener('activate', (event) => {
 });
 
 /* GitHub Pages answers a missing file with its custom 404 page served as
- * `200 text/html`. Caching that under, say, `icon-192.png` would show a broken
+ * `200 text/html`. Caching that under, say, `icon-192-v2.png` would show a broken
  * image for ever — even after the file is fixed — because the cache outlives
  * the deploy. Only cache a response when its type matches what was asked for. */
 function cacheable(req, res) {

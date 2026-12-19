@@ -15,7 +15,6 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', sync
 /* ---------- theme ---------- */
 const savedTheme = store.get('qb.theme', null);
 if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
-$('#logoIc').innerHTML = IC.logo;
 $('#waIc').innerHTML = IC.wa;
 $('#homeIc').innerHTML = IC.home;
 $('#anIc').innerHTML = IC.chart;
@@ -36,6 +35,13 @@ $('#themeBtn').onclick = () => {
 };
 $('#homeBtn').onclick = () => goHome();
 $('#anBtn').onclick = () => openAnalytics();
+$('#specialtySelect').onchange = event => {
+  const specialty = event.target.value || null;
+  store.set(SPECIALTY_KEY, specialty);
+  renderHome();
+  if (specialty) focusWithoutScroll($('#specialtySelect'));
+  else focusWithoutScroll($('[data-specialty]'));
+};
 
 /* ---------- navigation ---------- */
 function focusWithoutScroll(el){ if (el && el.isConnected) el.focus({preventScroll:true}); }
@@ -105,6 +111,7 @@ function render(){
     : inPracticalReader
       ? `${practicalDeckMeta(practical.deckId)?.title || 'العرض العملي'} — العملي | بنك الأسئلة`
       : 'بنك الأسئلة التفاعلي — الفاينل';
+  $('#specialtyControl').hidden = state.view !== 'home';
   if (state.view === 'home') renderHome();
   else if (state.view === 'course') renderCourse();
   else if (state.view === 'practical') renderPractical();
@@ -118,71 +125,28 @@ function render(){
 
 function totalQ(c){ return c.sections.reduce((n,s)=>n+s.items.length,0); }
 
-/* ------------------------------------------------------------------ *
- * Home dashboard facts
- *
- * Pure derivation from what already exists (computeAnalytics + the mastery
- * model). No new storage, no new tracking, no changed semantics: everything
- * here answers "what should the student do next?" from data the app already
- * keeps.
- * ------------------------------------------------------------------ */
-
-/* Progress made today, for the welcome strip. Uses the same dayKey() the
- * analytics screen groups by, so the two can never disagree. */
-function todayProgress(){
-  const today = dayKey(Date.now());
-  let answered = 0, correct = 0;
-  for (const a of loadHistory().attempts){
-    if (dayKey(a.t) !== today) continue;
-    answered++;
-    if (a.o === 'correct') correct++;
-  }
-  return { answered, correct };
-}
-
-/* A short, non-judgemental line about where the student stands. */
-function nextStepLine(stats, mastery, reviewCount, best, catalogue = DATA, specialtyChosen = true){
-  if (!specialtyChosen) return 'اختر شعبتك لعرض المقررات المشتركة والاختيارية ومقررات تخصصك.';
-  const available = catalogue.filter(c=>totalQ(c));
-  if (reviewCount) return `عندك ${reviewCount} سؤال مستحق للمراجعة — دي أفضل خطوة دلوقتي.`;
-  if (!available.length) return 'مقررات هذه الشعبة مرتبة، وستظهر الاختبارات هنا فور إضافتها.';
-  const started = available.filter(c=>Object.hasOwn(best,c.id)).length;
-  if (!stats.total) return 'لسه ما جاوبتش أي سؤال. ابدأ بمقرر واحد، والتصحيح هيجيلك فورًا.';
-  if (started < available.length) return `خلصت ${stats.total} محاولة وجاوبت ${stats.uniqueCount} سؤال. باقي ${available.length - started} مقرر متاح ما بدأتهاش.`;
-  return `جاوبت ${stats.uniqueCount} سؤال من ${catalogue.reduce((n,c)=>n+totalQ(c),0)}. كمّل مراجعتك وخلي الفترات تتباعد.`;
-}
-
 function renderHome(){
   const best = loadBestScores();
   const reviewCount = getReviewCount();
   const mastery = masterySummary(Date.now());
   const nextDue = nextDueIn();
   const stats = computeAnalytics();
-  const today = todayProgress();
   const sess = loadSession();
   const resumable = validSession(sess);
   const savedSpecialty = store.get(SPECIALTY_KEY, null);
   const selectedSpecialty = Object.hasOwn(SPECIALTY_OPTIONS, savedSpecialty) ? savedSpecialty : null;
-  const visibleIds = selectedSpecialty
-    ? new Set(['macro','invest','gov','ins',...SPECIALTY_OPTIONS[selectedSpecialty].courses]) : null;
-  const catalogueCourses = visibleIds ? DATA.filter(c=>visibleIds.has(c.id)) : DATA;
-  const totalQuestions = catalogueCourses.reduce((n,c)=>n+totalQ(c),0);
+  $('#specialtySelect').value = selectedSpecialty || '';
+  $('#specialtyControl').hidden = !selectedSpecialty;
 
   /* ---------- 1. welcome ---------- */
   const welcome = `
-  <section class="hm-welcome">
+  <section class="hm-welcome hm-greeting">
     <div class="hm-welcome-copy">
-      <p class="hm-eyebrow">بنك الأسئلة التفاعلي</p>
-      <h1 class="hm-title" tabindex="-1">أهلًا بيك</h1>
-      <p class="hm-lede">${esc(nextStepLine(stats, mastery, reviewCount, best, catalogueCourses, !!selectedSpecialty))}</p>
-      <div class="hm-facts">
-        <div class="hm-fact">
-          <b>${DATA.length}</b><span>مقررات</span>
-        </div>
-        <div class="hm-fact">
-          <b>${today.answered}</b><span>${today.answered ? `محاولة النهاردة · ${today.correct} صح` : 'محاولة النهاردة'}</span>
-        </div>
-      </div>
+      <h1 class="hm-title" tabindex="-1">ذاكر بروقان.. وابدأ من أول محاولة</h1>
+      <p class="hm-greeting-description">أهلًا بيك في بنك الأسئلة التفاعلي؛ مكانك لتذاكر المقررات وتكسب امتيازات التقدم. انزل تحت، اختار مقررك، وابدأ</p>
+    </div>
+    <div class="hm-greeting-art">
+      <img src="src/mascot/home-guide.webp" width="384" height="512" alt="شخصية الموقع تشير إلى أسفل نحو المقررات" fetchpriority="high" decoding="async">
     </div>
   </section>`;
 
@@ -208,41 +172,6 @@ function renderHome(){
       <button class="ghost-btn" id="dropBtn">حذف</button>
     </div>
   </section>` : '';
-
-  /* ---------- 3. progress summary ---------- */
-  /* Courses marked "قريبًا" cannot be started, so they must not make the
-     completion ratio permanently impossible or count as unfinished work. */
-  const availableCourses = catalogueCourses.filter(c=>totalQ(c));
-  const startedScores = availableCourses.filter(c=>Object.hasOwn(best,c.id)).map(c=>best[c.id]);
-  const started = startedScores.length;
-  const availableCount = availableCourses.length;
-  const avgBest = started
-    ? Math.round(startedScores.reduce((n,v)=>n+v,0)/started) : 0;
-  const streak = stats.streak && stats.streak.current ? stats.streak.current : 0;
-  const progress = `
-  <section class="hm-progress" aria-label="ملخص تقدمك">
-    <div class="hm-stat">
-      <b class="hm-stat-n">${stats.accuracy}%</b>
-      <span class="hm-stat-k">دقة الإجابات</span>
-      <span class="hm-stat-sub">${stats.total ? `${stats.correct} صح من ${stats.total}` : 'لسه ما فيش محاولات'}</span>
-    </div>
-    <div class="hm-stat">
-      <b class="hm-stat-n">${stats.uniqueCount}</b>
-      <span class="hm-stat-k">سؤال مختلف</span>
-      <span class="hm-stat-sub">${totalQuestions ? `من ${totalQuestions} سؤال في البنك` : 'الاختبارات الجديدة بانتظار الإضافة'}</span>
-    </div>
-    <div class="hm-stat">
-      <b class="hm-stat-n">${started}/${availableCount}</b>
-      <span class="hm-stat-k">مقررات متاحة بدأتها</span>
-      <span class="hm-stat-sub">${!availableCount ? 'بانتظار إضافة الاختبارات' : started ? `متوسط أفضل نتيجة ${avgBest}%` : 'ابدأ الأول'}</span>
-    </div>
-    <div class="hm-stat">
-      <b class="hm-stat-n">${mastery.mastered}</b>
-      <span class="hm-stat-k">سؤال متقن</span>
-      <span class="hm-stat-sub">${mastery.tracked ? `من ${mastery.tracked} في نظام المراجعة` : 'بعد أول حل بيتسجل'}</span>
-    </div>
-    ${streak ? `<div class="hm-streak" title="أيام متتالية بحل أسئلة">${IC.bolt}<b>${streak}</b><span>يوم متصل</span></div>` : ''}
-  </section>`;
 
   /* ---------- 4. smart review ---------- */
   const reviewPanel = `
@@ -359,17 +288,11 @@ function renderHome(){
           </button>`).join('')}
       </div>
     </section>`;
-  const specialtySwitch = selectedSpecialty ? `
-    <div class="hm-specialty-switch">
-      <div class="hm-specialty-current"><small>الشعبة المختارة</small>${esc(SPECIALTY_OPTIONS[selectedSpecialty].label)}</div>
-      <button class="ghost-btn" id="changeSpecialty" type="button">تغيير التخصص</button>
-    </div>` : '';
-  const catalog = selectedSpecialty ? `${specialtySwitch}${groupedCourses}` : specialtyPicker;
+  const catalog = selectedSpecialty ? groupedCourses : specialtyPicker;
 
   app.innerHTML = selectedSpecialty ? `
     ${welcome}
     ${resume}
-    ${progress}
     ${reviewPanel}
     ${practicalLaunch}
     ${catalog}` : `${welcome}${catalog}`;
@@ -378,14 +301,9 @@ function renderHome(){
     button.onclick = () => {
       store.set(SPECIALTY_KEY, button.dataset.specialty);
       renderHome();
-      focusWithoutScroll($('#changeSpecialty'));
+      focusWithoutScroll($('#specialtySelect'));
     };
   });
-  if ($('#changeSpecialty')) $('#changeSpecialty').onclick = () => {
-    store.set(SPECIALTY_KEY, null);
-    renderHome();
-    focusWithoutScroll($('[data-specialty]'));
-  };
   if ($('#reviewBtn')) $('#reviewBtn').onclick = startReview;
   if ($('#openPracticalBtn')) $('#openPracticalBtn').onclick = openPractical;
   if ($('#resumeBtn')) $('#resumeBtn').onclick = resumeSession;

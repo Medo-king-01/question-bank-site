@@ -90,7 +90,6 @@ function goToExamQuestion(index){
 
 function renderQuiz(){
   saveSession();
-  const c = state.course;
   const exam = state.mode === 'exam';
   if (!state.quiz.length){
     app.innerHTML = '<div class="empty">لا توجد أسئلة في الاختيار الحالي.</div>';
@@ -214,7 +213,7 @@ function finish(timeExpired=false){
     state.examRecorded=true;
   }
   state.view='result';state.reviewed=true;
-  const {ok,bad}=scoreNow(),total=state.quiz.length,pct=total?Math.round(ok/total*100):0;
+  const {ok}=scoreNow(),total=state.quiz.length,pct=total?Math.round(ok/total*100):0;
   const best=loadBestScores();
   const realCourse = !state.isReview && DATA.some(c=>c.id===state.course?.id && totalQ(c));
   if(realCourse && (!Object.hasOwn(best,state.course.id)||pct>best[state.course.id])){
@@ -229,7 +228,13 @@ function renderResult(){
   const total = state.quiz.length;
   const pct = total? Math.round(ok/total*100) : 0;
   const color = pct>=80 ? 'var(--ok)' : pct>=50 ? 'var(--warn)' : 'var(--bad)';
-  const msg = pct>=90 ? 'ممتاز جدًا! جاهز للفاينل' : pct>=75 ? 'نتيجة قوية، كمّل مراجعة الأخطاء' : pct>=50 ? 'أساس جيد — راجع الأسئلة التي أخطأت فيها.' : 'محاولة أولى، ركّز على المراجعة ثم أعد المحاولة.';
+  const encouragement = pct>=90
+    ? {message:'ممتاز جدًا! جاهز للفاينل', image:'src/mascot/encouragement-1.webp'}
+    : pct>=75
+      ? {message:'نتيجة قوية، كمّل مراجعة الأخطاء', image:'src/mascot/encouragement-2.webp'}
+      : pct>=50
+        ? {message:'أساس جيد — راجع الأسئلة التي أخطأت فيها.', image:'src/mascot/encouragement-3.webp'}
+        : {message:'محاولة أولى، ركّز على المراجعة ثم أعد المحاولة.', image:'src/mascot/encouragement-4.webp'};
   const wrong = state.quiz.map((q,i)=>({q,i,a:state.answers[i]}))
     .filter(x=>x.a===undefined||x.a===-1||x.a!==x.q.ans);
   const skipped = state.quiz.filter((q,i)=>state.answers[i]===undefined || state.answers[i]===-1).length;
@@ -244,8 +249,13 @@ function renderResult(){
   app.innerHTML = `
   <div class="result">
     <div class="ring" style="--p:${pct};--rc:${color}"><div><b style="color:${color}">${pct}%</b><span>${ok} من ${total}</span></div></div>
-    <h2 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':msg}</h2>
-    <p class="rsub">${esc(state.course.title)}${state.timeExpired?' • تم تسليم الإجابات تلقائيًا':''}${skipped?` • ${skipped} سؤال بدون إجابة`:''}</p>
+    <div class="result-encouragement">
+      <img class="result-mascot" src="${encouragement.image}" width="256" height="341" alt="" aria-hidden="true" decoding="async">
+      <div class="result-copy">
+        <h2 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':encouragement.message}</h2>
+        <p class="rsub">${esc(state.course.title)}${state.timeExpired?' • تم تسليم الإجابات تلقائيًا':''}${skipped?` • ${skipped} سؤال بدون إجابة`:''}</p>
+      </div>
+    </div>
     <div class="rstats">
       <div class="rstat"><b style="color:var(--ok)">${ok}</b><span>صحيحة</span></div>
       <div class="rstat"><b style="color:var(--bad)">${bad}</b><span>خاطئة</span></div>

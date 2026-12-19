@@ -145,6 +145,9 @@ body.lightbox-open{overflow:hidden}
 .ring div{position:relative;text-align:center}
 .ring b{font-size:32px;display:block;line-height:1}
 .ring span{font-size:12.5px;color:var(--ink-soft);font-weight:700}
+.result-encouragement{display:flex;align-items:center;justify-content:center;gap:16px;max-width:650px;margin:0 auto 18px}
+.result-mascot{display:block;flex:none;width:144px;height:192px;object-fit:contain}
+.result-copy{min-width:0}
 .rtitle{text-align:center;font-size:21px;font-weight:800;margin:0 0 6px}
 .rsub{text-align:center;color:var(--ink-soft);font-size:14px;margin-bottom:20px}
 .rstats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 auto 22px;max-width:520px}
