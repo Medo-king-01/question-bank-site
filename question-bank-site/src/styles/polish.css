@@ -1,7 +1,6 @@
 /* Premium visual pass: crisp surfaces, warm accent light, and restrained motion. */
 :root{
   --ease-out:cubic-bezier(.22,1,.36,1);
-  --ease-soft:cubic-bezier(.2,.75,.25,1);
 }
 
 /* Quiet glass chrome keeps navigation legible over the paper grid. */
@@ -11,8 +10,8 @@
   transition:background .25s ease,border-color .25s ease,box-shadow .25s ease
 }
 [data-theme="dark"] .top{box-shadow:0 8px 26px rgba(0,0,0,.18)}
-.brand .logo{transition:transform .28s var(--ease-out),box-shadow .28s ease}
-.brand:hover .logo{transform:rotate(-7deg) scale(1.06);box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 34%,transparent)}
+.brand-logo{transition:transform .28s var(--ease-out),box-shadow .28s ease}
+.brand:hover .brand-logo{transform:rotate(-7deg) scale(1.06);box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 34%,transparent)}
 .icon-btn,.ghost-btn,.seg button,.tabs button{
   transition:transform .2s var(--ease-out),background .2s ease,color .2s ease,
     border-color .2s ease,box-shadow .2s ease
@@ -45,12 +44,6 @@
   background:color-mix(in srgb,var(--accent-soft) 68%,var(--card));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.24)
 }
-.hm-title{letter-spacing:-.6px}
-.hm-title:after{
-  content:"";display:block;width:46px;height:3px;margin-top:13px;border-radius:9px;
-  background:linear-gradient(90deg,var(--accent),var(--accent-fill));
-  transform-origin:right center;animation:accent-draw .7s .2s var(--ease-out) both
-}
 .hm-fact{
   border-color:color-mix(in srgb,var(--accent) 14%,var(--line-soft));
   background:color-mix(in srgb,var(--card) 82%,transparent);
@@ -59,26 +52,6 @@
 }
 .hm-fact:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 38%,var(--line));box-shadow:var(--shadow-sm)}
 
-/* Separate progress tiles read like a dashboard, instead of a single table. */
-.hm-resume{
-  border-color:color-mix(in srgb,var(--accent) 52%,var(--line));
-  background:linear-gradient(115deg,color-mix(in srgb,var(--accent-soft) 84%,var(--card)),var(--accent-soft));
-  box-shadow:var(--shadow-sm);animation:polish-enter .55s .06s var(--ease-out) both
-}
-.hm-resume-ic{box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 18%,transparent)}
-.hm-resume-acts .primary{box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 22%,transparent)}
-.hm-progress{
-  gap:10px;background:transparent;border:0;border-radius:0;overflow:visible;
-  animation:polish-enter .55s .11s var(--ease-out) both
-}
-.hm-stat{
-  min-width:0;border:1px solid var(--line-soft);border-radius:18px;
-  box-shadow:var(--shadow-sm);
-  transition:transform .22s var(--ease-out),border-color .22s ease,box-shadow .22s ease
-}
-.hm-stat:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 34%,var(--line));box-shadow:var(--shadow)}
-.hm-stat-n{color:var(--accent-text)}
-.hm-streak{margin:2px 0 0;box-shadow:0 5px 14px color-mix(in srgb,var(--urgent) 10%,transparent)}
 .hm-review{
   position:relative;overflow:hidden;border-radius:22px;
   background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--bg2) 28%,var(--card)));
@@ -164,22 +137,18 @@
   from{transform:translate3d(0,0,0) scale(.96);opacity:.62}
   to{transform:translate3d(-18px,10px,0) scale(1.04);opacity:.95}
 }
-@keyframes accent-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 @media(max-width:620px){
   .hm-welcome:before{inset-block:16px}
-  .hm-progress{gap:8px}
-  .hm-stat{border-radius:15px}
   .hm-fact{min-width:0;padding:9px 11px}
   .hm-review:before{inset-block:14px}
-  .course-card:hover,.hm-specialty-choice:hover,.hm-stat:hover{transform:none}
+  .course-card:hover,.hm-specialty-choice:hover{transform:none}
 }
 @media (prefers-reduced-motion: reduce){
-  .hm-welcome,.hm-resume,.hm-progress,.hm-review,.hm-course-group,.course-card,.hm-specialty-picker,.setup{
+  .hm-welcome,.hm-resume,.hm-review,.hm-course-group,.course-card,.hm-specialty-picker,.setup{
     animation:none!important;opacity:1;transform:none
   }
   .hm-welcome:after{animation:none!important}
-  .hm-title:after{animation:none!important;transform:none}
   .primary:after{display:none}
-  .brand:hover .logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
+  .brand:hover .brand-logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
 }

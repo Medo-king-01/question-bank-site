@@ -4,7 +4,7 @@ function saveExamPrefs(){
   store.set('qb.examSettings', {count:state.examCount, timerEnabled:state.timerEnabled, timerMinutes:state.timerMinutes});
 }
 function saveSession(){
-  if (state.view !== 'quiz' && state.view !== 'result') { try{localStorage.removeItem(SKEY)}catch(e){} return }
+  if (state.view !== 'quiz' && state.view !== 'result') { try{localStorage.removeItem(SKEY)}catch{} return }
   store.set(SKEY, {courseId: state.course.id, mode: state.mode, quiz: state.quiz,
                    answers: state.answers, idx: state.idx, view: state.view,
                    isReview:state.isReview, deadline:state.deadline,
@@ -80,7 +80,7 @@ function resumeSession(){
   }
   render(); window.scrollTo(0,0);
 }
-function dropSession(){ try{localStorage.removeItem(SKEY)}catch(e){} }
+function dropSession(){ try{localStorage.removeItem(SKEY)}catch{} }
 
 /* normalise every question into {q, opts:[], ans:int, fig} */
 DATA.forEach(c => c.sections.forEach(s => {

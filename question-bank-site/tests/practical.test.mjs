@@ -48,8 +48,9 @@ group('PRACTICAL · discovery and lazy loading', () => {
     eq(document.querySelector('iframe'), null, 'decks must live inside the site, not an external iframe');
 
     ev(window, 'goHome()');
-    document.querySelector('#changeSpecialty').click();
-    document.querySelector('[data-specialty="commerce"]').click();
+    const selector = document.querySelector('#specialtySelect');
+    selector.value = 'commerce';
+    selector.dispatchEvent(new window.Event('change', {bubbles:true}));
     eq(document.querySelector('#openPracticalBtn'), null, 'commerce must not show an MIS-only lab');
   });
 

@@ -833,7 +833,7 @@ async function practicalFullscreen(){
     if (document.fullscreenElement) await document.exitFullscreen();
     else if (reader?.requestFullscreen) await reader.requestFullscreen();
     else throw new Error('unsupported');
-  } catch (error) {
+  } catch {
     practicalAnnounce('ملء الشاشة غير متاح داخل هذه المعاينة. افتح الموقع في Chrome أو Edge لتفعيله.');
   }
 }

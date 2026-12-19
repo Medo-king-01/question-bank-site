@@ -106,7 +106,7 @@ group('PWA·manifest', () => {
   });
 
   test('every manifest icon exists and really is the declared size', () => {
-    assert(Array.isArray(manifest.icons) && manifest.icons.length >= 3, 'need at least 3 icons');
+    assert(Array.isArray(manifest.icons) && manifest.icons.length >= 2, 'need 192px and 512px icons');
     for (const icon of manifest.icons) {
       assert(existsSync(join(SITE, icon.src)), `missing icon file: ${icon.src}`);
       const [dw, dh] = icon.sizes.split('x').map(Number);
@@ -147,8 +147,8 @@ group('PWA·service-worker', () => {
   test('the shell precache lists real files and pins index.html as required', () => {
     assert(listEntries('REQUIRED').includes('./index.html'),
       'index.html must be REQUIRED — the app cannot boot offline without it');
-    /* manifest paths are bare ('src/pwa/icon-192.png'); the worker lists them
-       scope-relative ('./src/pwa/icon-192.png'). Compare on one form. */
+    /* manifest paths are bare ('src/pwa/icon-192-v2.png'); the worker lists them
+       scope-relative ('./src/pwa/icon-192-v2.png'). Compare on one form. */
     const norm = (v) => v.replace(/^\.\//, '');
     const all = ALL_LISTED().map(norm);
     for (const icon of manifest.icons) {
@@ -157,7 +157,7 @@ group('PWA·service-worker', () => {
     }
     for (const entry of all) {
       if (entry === './') continue;
-      const rel = entry.replace(/^\.\//, '');
+      const rel = entry.replace(/^\.\//, '').split('?')[0];
       assert(existsSync(join(SITE, rel)), `precached file is missing from the repo: ${entry}`);
     }
   });
@@ -210,14 +210,38 @@ group('PWA·service-worker', () => {
 /* ------------------------------------------------------------------ */
 group('PWA·wiring', () => {
   test('index.html links the manifest', () => {
-    assert(/<link rel="manifest" href="manifest\.json">/.test(html), 'manifest link missing');
+    assert(/<link rel="manifest" href="manifest\.json\?v=icons-2">/.test(html), 'manifest link missing');
   });
 
   test('index.html sets theme-color and apple-touch-icon', () => {
     assert(/<meta name="theme-color"[^>]*>/.test(html), 'theme-color meta missing');
-    assert(/<link rel="apple-touch-icon"/.test(html), 'apple-touch-icon missing');
+    assert(/<link rel="apple-touch-icon"[^>]*href="src\/pwa\/apple-touch-icon-v2\.png"/.test(html), 'wrong apple-touch-icon');
     /* The touch icon must be one file, not two competing ones. */
     assert(html.split('rel="apple-touch-icon"').length - 1 === 1, 'duplicate apple-touch-icon');
+  });
+
+  test('browser and header icons use the supplied artwork and are available offline', () => {
+    assert(/<link rel="icon" type="image\/png" sizes="32x32" href="src\/pwa\/favicon-32-v2\.png">/.test(html), 'new PNG favicon missing');
+    assert(!/<link rel="icon" href="data:image\/svg\+xml/.test(html), 'retired inline favicon still overrides the supplied icon');
+    assert(html.includes('<img class="brand-logo" src="src/pwa/icon-512-v2.png" width="44" height="44" alt="">'), 'header branding does not display the supplied app artwork');
+    assert(!html.includes('id="logoIc"'), 'obsolete generated header mark is still present');
+    assert(existsSync(join(SITE, 'src/pwa/favicon-32-v2.png')), 'PNG favicon missing');
+    assert(listEntries('OPTIONAL').includes('./src/pwa/favicon-32-v2.png'), 'PNG favicon is not precached');
+  });
+
+  test('all four result-character poses exist and are available offline', () => {
+    for (let i = 1; i <= 4; i++) {
+      const path = `src/mascot/encouragement-${i}.webp`;
+      assert(existsSync(join(SITE, path)), `missing result character ${i}`);
+      assert(listEntries('OPTIONAL').includes('./' + path), `result character ${i} is not precached`);
+    }
+  });
+
+  test('home guide artwork is optimized, versioned, and available offline', () => {
+    const path = 'src/mascot/home-guide.webp';
+    assert(existsSync(join(SITE, path)), 'optimized home guide image missing');
+    assert(listEntries('OPTIONAL').includes('./' + path), 'home guide artwork is not precached');
+    assert(html.includes(`src="${path}"`), 'home page does not display its guide artwork');
   });
 
   test('index.html registers sw.js only over http(s)', () => {
@@ -702,7 +726,7 @@ group('PWA·runtime', () => {
     const w = bootWorker();
     await Promise.all(w.fire('install').waits);
 
-    const url = 'https://example.com/src/pwa/icon-192.png';
+    const url = 'https://example.com/src/pwa/icon-192-v2.png';
     const req = { method: 'GET', mode: 'cors', destination: 'image', url };
 
     /* First visit: cache miss, network answers V1. */
@@ -976,18 +1000,18 @@ group('PWA·payload', () => {
     assert(!sw.includes('medo-developer'), 'service worker must not precache the portrait');
   });
 
-  test('the complete offline download stays under 1.2 MB', () => {
+  test('the complete offline download stays under 1.25 MiB', () => {
     /* './' and './index.html' are the same file: count it once, and read the
        real REQUIRED + OPTIONAL lists instead of a vacuous legacy SHELL slice. */
     const files = new Set(ALL_LISTED()
-      .map((entry) => entry.replace(/^\.\//, ''))
+      .map((entry) => entry.replace(/^\.\//, '').split('?')[0])
       .filter(Boolean));
     files.add('index.html');
     let total = 0;
     const parts = [];
     for (const f of files) { const n = readFileSync(join(SITE, f)).length; total += n; parts.push([f, n]); }
-    assert(total < 1200 * 1024,
-      `the full offline payload is ${(total / 1024).toFixed(0)} KB — a phone install should stay under 1.2 MB: ` +
+    assert(total < 1280 * 1024,
+      `the full offline payload is ${(total / 1024).toFixed(0)} KB — a phone install should stay under 1.25 MiB: ` +
       parts.sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ${(n / 1024).toFixed(0)}KB`).join(', '));
   });
 

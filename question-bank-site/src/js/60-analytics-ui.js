@@ -59,7 +59,7 @@ function renderAnalytics(){
   if (active === 'overview') body = analyticsOverview(st);
   else if (active === 'courses') body = analyticsCourses(st);
   else if (active === 'weak') body = analyticsWeak(st);
-  else body = analyticsSessions(st);
+  else body = analyticsSessions();
 
   app.innerHTML = `${header}${tabs}<div id="anBody" role="tabpanel" aria-labelledby="anTab-${active}" tabindex="0">${body}</div>`;
   $('#anBack').onclick = goHome;
@@ -114,10 +114,6 @@ function wireAnActions(){
 }
 
 function analyticsOverview(st){
-  const pctBar = (pct, color) =>
-    `<div class="an-bar"><span class="lbl"></span><span class="val">${pct}%</span>
-       <div class="track"><i style="width:${pct}%;background:${color}"></i></div></div>`;
-
   const days = recentDays(14);
   const maxDay = Math.max(1, ...days.map(d => (st.byDay[d]?.total) || 0));
   const chart = days.map(d => {
@@ -300,7 +296,7 @@ function analyticsWeak(st){
     </div>` : ''}`;
 }
 
-function analyticsSessions(st){
+function analyticsSessions(){
   const h = loadHistory();
   const sessions = h.sessions.slice(-40).reverse();
   const finished = sessions.filter(s => s.finished);

@@ -143,6 +143,23 @@ group('EXAM MODE · answers hidden until the end', () => {
     includes(text(document), 'صحيحة', 'score breakdown');
   });
 
+  it('pairs the final encouragement message with the matching character pose at every score band', () => {
+    const bands = [
+      [90, 'ممتاز جدًا! جاهز للفاينل', 'src/mascot/encouragement-1.webp'],
+      [75, 'نتيجة قوية، كمّل مراجعة الأخطاء', 'src/mascot/encouragement-2.webp'],
+      [50, 'أساس جيد — راجع الأسئلة التي أخطأت فيها.', 'src/mascot/encouragement-3.webp'],
+      [49, 'محاولة أولى، ركّز على المراجعة ثم أعد المحاولة.', 'src/mascot/encouragement-4.webp'],
+    ];
+    for (const [correct, message, image] of bands) {
+      const { document, window } = boot();
+      openCourseReady(document, window);
+      startQuizByClick(document);
+      ev(window, `state.quiz = Array.from({length:100}, (_,i)=>({...state.quiz[0], id:'mascot-'+i, opts:['أ','ب'], ans:0})); state.answers={}; for(let i=0;i<${correct};i++)state.answers[i]=0; for(let i=${correct};i<100;i++)state.answers[i]=1; finish();`);
+      includes(text(document), message, `encouragement for ${correct}%`);
+      eq(document.querySelector('.result-mascot')?.getAttribute('src'), image, `character pose for ${correct}%`);
+    }
+  });
+
   it('does not overwrite a stored best score with a worse one', () => {
     const { document, window } = boot({ seed: { 'qb.best': { db: 95 } } });
     openCourseReady(document, window);

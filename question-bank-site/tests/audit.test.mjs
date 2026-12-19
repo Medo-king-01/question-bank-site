@@ -119,22 +119,20 @@ group('AUDIT · scores, mastery, and damaged storage', () => {
       db:0, prog:80, acct:95, __search:100, injected:'<img src=x onerror=window.__bad=1>',
     }}});
     includes(document.querySelector('[data-course="db"] .badge').textContent, '0%');
-    eq([...document.querySelectorAll('.hm-stat-n')][2].textContent.trim(), '2/6');
+    eq(document.querySelector('.hm-progress'), null, 'the removed screenshot progress panel returned');
     eq(window.__bad, undefined);
     ev(window, `openCourse('db')`);
     includes(text(document), 'أفضل نتيجة سابقة: 0%');
     includes(document.querySelector('.setup .row').textContent, 'أفضل نتيجة: 0%');
   });
 
-  it('does not promise unavailable study or count hidden MIS banks in Commerce', () => {
-    const {window, document} = boot({seed:{'qb.specialty':'commerce', 'qb.best':{db:90, prog:80}}});
-    /* gov, invest, and ins are shared electives carrying questions; db/prog MIS banks stay hidden */
-    eq([...document.querySelectorAll('.hm-stat-n')][2].textContent.trim(), '0/6');
-    includes(document.querySelector('.hm-lede').textContent, 'ابدأ بمقرر');
-    /* a commerce catalogue with nothing imported yet still promises future tests */
-    const empty = ev(window, `nextStepLine(computeAnalytics(), masterySummary(Date.now()), 0, {}, [], true)`);
-    includes(empty, 'فور إضافتها');
-    excludes(empty, 'ابدأ بمقرر');
+  it('shows shared and Commerce courses while keeping MIS courses out of that catalogue', () => {
+    const {document} = boot({seed:{'qb.specialty':'commerce', 'qb.best':{db:90, prog:80}}});
+    eq([...document.querySelectorAll('[data-course]')].map(card => card.dataset.course),
+      ['macro', 'invest', 'gov', 'ins', 'acct', 'ethics']);
+    eq(document.querySelector('[data-course="db"]'), null, 'MIS database course leaked into Commerce');
+    eq(document.querySelector('[data-course="prog"]'), null, 'MIS programming course leaked into Commerce');
+    eq(document.querySelector('#specialtySelect').value, 'commerce', 'header should reflect the selected specialty');
   });
 
   it('shows finite mastery-only analytics and upcoming legacy records keyed only by map id', () => {

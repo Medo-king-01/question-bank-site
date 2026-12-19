@@ -52,5 +52,13 @@
 .social-link:hover{transform:translateY(-3px);background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
 .foot-note{color:var(--ink-soft);font-size:12.5px;line-height:1.8;margin:14px 0 0}
 
+.top-specialty{display:flex;align-items:center;flex:0 0 auto}
+.top-specialty[hidden]{display:none!important}
+.top-specialty select{
+  width:178px;height:40px;padding:0 11px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);color:var(--ink);font:inherit;
+  font-size:13px;font-weight:750;cursor:pointer
+}
+.top-specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .empty{text-align:center;color:var(--ink-soft);padding:60px 20px}
 .hide{display:none !important}
