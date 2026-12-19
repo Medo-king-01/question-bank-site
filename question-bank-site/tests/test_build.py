@@ -119,6 +119,14 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertIn('HOME_GUIDE_SOURCE = PWA.parent / "mascot" / "home-guide.png"', generator)
         self.assertIn('output = HOME_GUIDE_SOURCE.with_suffix(".webp")', generator)
 
+    def test_pages_deployment_checks_current_pwa_assets_and_artifact_name(self):
+        workflow = (ROOT.parent / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+        self.assertIn("src/pwa/icon-192-v2.png", workflow)
+        self.assertIn("src/pwa/icon-512-v2.png", workflow)
+        self.assertIn("actions/upload-pages-artifact@v5", workflow)
+        self.assertIn("actions/deploy-pages@v5", workflow)
+        self.assertIn("artifact_name: github-pages", workflow)
+
     def test_local_fonts_are_embeddable_assets(self):
         self.assertTrue(build_site.asset_data_uri(build_site.FONT_SOURCES[0], "font/woff2", b"wOF2").startswith("data:font/woff2;base64,"))
 
