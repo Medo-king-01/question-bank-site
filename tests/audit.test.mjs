@@ -221,21 +221,26 @@ group('AUDIT · exam batching and keyboard/focus behaviour', () => {
     const {window, document} = boot();
     clickCourseSection(document, window);
     startQuizByClick(document);
-    const option = document.querySelector('.opt[data-q="0"][data-o="1"]');
+    const q0 = ev(window, 'state.quiz[0]');
+    const wrong = (q0.ans + 1) % q0.opts.length;   // wrong pick: focus stays (a right pick advances at once)
+    const option = document.querySelector(`.opt[data-q="0"][data-o="${wrong}"]`);
     option.focus();
     const press = key(window, document, 'Enter', option);
     if (!press.defaultPrevented) option.click(); // native browser activation, absent in jsdom
-    eq(ev(window, 'state.answers[0]'), 1, 'Enter revealed or ignored the focused choice');
-    eq(document.activeElement.dataset.o, '1', 'focus was lost after answer feedback rendered');
+    eq(ev(window, 'state.answers[0]'), wrong, 'Enter revealed or ignored the focused choice');
+    eq(document.activeElement.dataset.o, String(wrong), 'focus was lost after answer feedback rendered');
   });
 
   it('supports roving Up/Down/Home/End radio keys and Arabic-Indic digits', () => {
     const {window, document} = boot();
     clickCourseSection(document, window);
     startQuizByClick(document);
-    key(window, document, 'ArrowDown', document.querySelector('.opt[data-q="0"][data-o="0"]'));
-    eq(ev(window, 'state.answers[0]'), 1);
-    eq(document.activeElement.dataset.o, '1');
+    const q0 = ev(window, 'state.quiz[0]');
+    const wrong0 = (q0.ans + 1) % q0.opts.length;   // wrong pick keeps focus on the card
+    const start0 = (wrong0 - 1 + q0.opts.length) % q0.opts.length;
+    key(window, document, 'ArrowDown', document.querySelector(`.opt[data-q="0"][data-o="${start0}"]`));
+    eq(ev(window, 'state.answers[0]'), wrong0);
+    eq(document.activeElement.dataset.o, String(wrong0));
     key(window, document, 'End', document.querySelector('.opt[data-q="1"][data-o="0"]'));
     eq(ev(window, 'state.answers[1]'), ev(window, 'state.quiz[1].opts.length - 1'));
     key(window, document, '٢');

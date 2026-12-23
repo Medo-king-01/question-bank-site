@@ -372,7 +372,7 @@ function renderCourse(){
     <label class="switch"><input type="checkbox" id="shuffleChk" ${state.shuffle?'checked':''}><span class="track"></span> ترتيب عشوائي للأسئلة</label>
 
     <div class="exam-settings" id="studySettings" style="${state.mode==='study'?'':'display:none'}">
-      <label class="switch"><input type="checkbox" id="studyAutoChk" ${state.studyAutoAdvance?'checked':''}><span class="track"></span>الانتقال التلقائي للسؤال التالي بعد الإجابة (ثانيتان)</label>
+      <label class="switch"><input type="checkbox" id="studyAutoChk" ${state.studyAutoAdvance?'checked':''}><span class="track"></span>الانتقال التلقائي للسؤال التالي بعد الإجابة (فوري عند الصواب)</label>
     </div>
 
     <div class="exam-settings" id="examSettings" style="${state.mode==='exam'?'':'display:none'}">

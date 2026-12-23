@@ -151,11 +151,11 @@ function chooseOption(i, o, restoreFocus = true){
     keepScroll(i);
     studyNavIndex = i;
     updateStudyNavButtons(i);
-    /* Pause to read the feedback, then auto-advance. */
-    scheduleStudyAutoAdvance(i);
+    /* Correct: advance now; wrong: pause 2s to read the right answer. */
+    scheduleStudyAutoAdvance(i, o === q.ans);
   }
 }
-/* Question text size: --qscale steps persisted as qb.textScale. */
+/* --qscale text-size steps (qb.textScale). */
 const TEXT_SCALES = [0.9, 1, 1.15, 1.3];
 let textScaleIdx = (() => {
   const saved = Number(store.get('qb.textScale', 1));
@@ -282,7 +282,7 @@ function renderQuiz(){
   startExamTimer();
 }
 
-/* Confirm manual finish when questions remain; timer expiry bypasses. */
+/* Confirm finish when unanswered remain. */
 let finishReturnFocus = null;
 function closeFinishConfirm(){
   const box = document.querySelector('.finish-confirm');
@@ -371,11 +371,12 @@ function clearStudyAutoAdvance(){
   if (studyAutoTimer !== null){ clearTimeout(studyAutoTimer); studyAutoTimer = null; }
   studyAutoFrom = -1;
 }
-function scheduleStudyAutoAdvance(i){
+function scheduleStudyAutoAdvance(i, correct){
   clearStudyAutoAdvance();
   if (state.view !== 'quiz' || state.mode !== 'study') return;
   if (i < 0 || i >= state.quiz.length - 1) return;   // last question: stay
   if (state.studyAutoAdvance === false) return;       // turned off in setup
+  if (correct){ focusStudyQuestion(i + 1); return; }  // right: move on now
   studyAutoFrom = i;
   studyAutoTimer = setTimeout(() => {
     studyAutoTimer = null;
@@ -398,7 +399,7 @@ function viewportStudyIndex(){
   let found = -1, nearest = -1, best = Infinity;
   document.querySelectorAll('.q').forEach(el => {
     const r = el.getBoundingClientRect();
-    if (!(r.height > 0)) return;                    // jsdom / unlaid-out page
+    if (!(r.height > 0)) return;
     const idx = Number(el.id.replace('q', ''));
     if (!Number.isInteger(idx)) return;
     if (r.top <= line && r.bottom > line) found = idx;
@@ -436,7 +437,7 @@ function focusStudyQuestion(i){
   focusWithoutScroll(document.getElementById('qh' + t));
 }
 function goStudyQuestion(i){
-  clearStudyAutoAdvance();          // manual navigation always wins
+  clearStudyAutoAdvance();
   focusStudyQuestion(i);
 }
 function stepStudyQuestion(delta){

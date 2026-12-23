@@ -134,12 +134,23 @@ group('STUDY MODE · instant feedback', () => {
     eq(document.activeElement, before, 'invalid jump moved focus');
   });
 
-  it('auto-advances to the next question a few seconds after answering in study mode', async () => {
+  it('moves to the next question immediately when the answer is correct', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    const q0 = ev(window, 'state.quiz[0]');
+    clickOption(document, 0, q0.ans);
+    eq(document.activeElement && document.activeElement.id, 'qh1',
+      'correct answer did not advance to the next question immediately');
+  });
+
+  it('waits a few seconds before advancing when the answer is wrong', async () => {
     const { document, window } = boot();
     openCourseReady(document, window);
     ev(window, 'setStudyAutoAdvanceMs(60)');
     startQuizByClick(document);
-    clickOption(document, 0, 0);
+    const q0 = ev(window, 'state.quiz[0]');
+    clickOption(document, 0, (q0.ans + 1) % q0.opts.length);
     const focused = document.activeElement;
     assert(focused && focused.dataset && focused.dataset.q === '0',
       'focus left the answered question immediately instead of letting the eye check the feedback');
@@ -153,7 +164,8 @@ group('STUDY MODE · instant feedback', () => {
     openCourseReady(document, window);
     ev(window, 'setStudyAutoAdvanceMs(60)');
     startQuizByClick(document);
-    clickOption(document, 0, 0);
+    const q0 = ev(window, 'state.quiz[0]');
+    clickOption(document, 0, (q0.ans + 1) % q0.opts.length);   // wrong: a pause is pending
     const next = document.getElementById('studyNextBtn');
     next.click();
     next.click();   // user takes control and lands on question 3
