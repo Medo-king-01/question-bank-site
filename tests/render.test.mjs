@@ -78,6 +78,9 @@ group('RENDER · site footer', () => {
     includes(shell, 'color-mix(in srgb,var(--accent) 5%,var(--card))', 'footer tint must come from the site palette');
     includes(shell, '.footer-card{max-width:1160px', 'footer column should match the .wrap content width');
     includes(shell, '.footer-main{display:flex;flex-direction:column;align-items:center', 'footer content should stack in a centered column');
+    assert(!footHtml.includes('>واتساب<'), 'visible WhatsApp word removed by owner request');
+    includes(shell, '.wa-btn svg{width:27px;height:27px', 'WhatsApp icon should be large');
+    includes(shell, '.wa-btn .num{font-size:19px', 'WhatsApp number should be large and readable');
     includes(shell, '.social-link.youtube:hover', 'YouTube brand hover fill missing');
     includes(shell, '.social-link.instagram:hover', 'Instagram brand hover fill missing');
     includes(shell, '.social-link.facebook:hover', 'Facebook brand hover fill missing');

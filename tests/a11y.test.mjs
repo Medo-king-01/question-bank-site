@@ -70,11 +70,12 @@ group('A11Y · semantics', () => {
     });
   });
 
-  it('keeps the WhatsApp visible label intact for voice control', () => {
+  it('keeps the WhatsApp number as the visible voice-control label', () => {
     const { document } = boot();
     const link = document.querySelector('#waBtn');
     eq(link.getAttribute('aria-label'), null, 'short aria-label hides visible text from voice control');
-    includes(link.textContent.replace(/\s+/g, ' '), 'واتساب 0127 739 8832');
+    includes(link.textContent.replace(/\s+/g, ' '), '0127 739 8832');
+    eq(link.textContent.includes('واتساب'), false, 'visible WhatsApp word removed by owner request');
   });
 
   it('exposes a visible focus style somewhere in the sheet', () => {

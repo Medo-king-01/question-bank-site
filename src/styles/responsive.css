@@ -152,7 +152,7 @@
   .footer-card{padding:24px 16px 2px}
   .footer-main{gap:14px}
   .mk-name{font-size:20px}
-  .wa-btn{width:100%;padding:10px 12px;font-size:12.8px}
+  .wa-btn{width:100%;padding:12px 16px}
   .support-notice{inset-inline:12px;top:calc(var(--topH, 0px) + 10px);width:auto;padding:14px;border-radius:16px}
   .support-notice-message{font-size:13.5px}
   .footer-social{gap:11px;padding-top:18px}
