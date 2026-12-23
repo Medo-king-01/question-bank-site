@@ -54,7 +54,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight' && state.idx > 0){
       e.preventDefault();goToExamQuestion(state.idx - 1);return;
     }
-    if (e.key === 'Enter' && state.idx === state.quiz.length-1){ e.preventDefault();finish(); }
+    if (e.key === 'Enter' && state.idx === state.quiz.length-1){ e.preventDefault();requestFinish(); }
     return;
   }
 

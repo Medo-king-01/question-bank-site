@@ -108,6 +108,7 @@ const examPrefs = storedExamPrefs && typeof storedExamPrefs === 'object' && !Arr
   ? storedExamPrefs : {};
 const state = {
   view: 'home', course: null, mode: 'study', picked: [], shuffle: false,
+  studyAutoAdvance: store.get('qb.studyAutoAdvance', true) !== false,
   quiz: [], answers: {}, idx: 0, reviewed: false, isReview:false,
   examCount:['all','10','20','30','50','100'].includes(String(examPrefs.count))?String(examPrefs.count):'all',
   timerEnabled:examPrefs.timerEnabled === true,

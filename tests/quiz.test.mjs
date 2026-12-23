@@ -104,6 +104,8 @@ group('STUDY MODE · instant feedback', () => {
     eq(prev.disabled, true, 'prev should start disabled on the first question');
     next.click();
     eq(document.activeElement && document.activeElement.id, 'qh1', 'next did not move to question 2');
+    assert(document.getElementById('q1').classList.contains('q-current'), 'current card not highlighted after next');
+    assert(!document.getElementById('q0').classList.contains('q-current'), 'previous card still highlighted');
     next.click();
     eq(document.activeElement && document.activeElement.id, 'qh2', 'next did not move to question 3');
     prev.click();
@@ -159,6 +161,80 @@ group('STUDY MODE · instant feedback', () => {
     await new Promise(resolve => setTimeout(resolve, 220));
     eq(document.activeElement && document.activeElement.id, 'qh2',
       'cancelled auto-advance still fired and yanked focus back');
+  });
+
+  it('asks to confirm when finishing with unanswered questions, and lets the student stay', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    clickOption(document, 0, 0);
+    document.getElementById('finishBtn').click();
+    const box = document.querySelector('.finish-confirm');
+    assert(box, 'finish-confirm dialog missing');
+    includes(box.textContent, 'بدون إجابة', 'dialog should state the unanswered count');
+    eq(ev(window, 'state.view'), 'quiz', 'quiz finished without confirmation');
+    document.getElementById('finishConfirmNo').click();
+    eq(document.querySelector('.finish-confirm'), null, 'dialog did not close on cancel');
+    eq(ev(window, 'state.view'), 'quiz', 'cancel left the quiz');
+    document.getElementById('finishBtn').click();
+    document.getElementById('finishConfirmYes').click();
+    eq(ev(window, 'state.view'), 'result', 'confirmed finish did not reach the result');
+  });
+
+  it('finishes directly without asking when everything is answered', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    ev(window, 'state.quiz.forEach((q, i) => { state.answers[i] = q.ans; })');
+    document.getElementById('finishBtn').click();
+    eq(document.querySelector('.finish-confirm'), null, 'dialog shown despite all answered');
+    eq(ev(window, 'state.view'), 'result', 'did not finish directly');
+  });
+
+  it('honours turning the auto-advance off in setup', async () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    const chk = document.getElementById('studyAutoChk');
+    assert(chk && chk.checked, 'auto-advance toggle missing or off by default');
+    assert(document.getElementById('studySettings').style.display !== 'none',
+      'study settings panel should be visible in study setup');
+    chk.checked = false;
+    chk.dispatchEvent(new window.Event('change', { bubbles: true }));
+    eq(ev(window, 'state.studyAutoAdvance'), false, 'toggle did not update state');
+    ev(window, 'setStudyAutoAdvanceMs(60)');
+    startQuizByClick(document);
+    clickOption(document, 0, 0);
+    await new Promise(resolve => setTimeout(resolve, 220));
+    const focused = document.activeElement;
+    assert(focused && focused.dataset && focused.dataset.q === '0',
+      'auto-advanced even though the user turned it off');
+  });
+
+  it('question font-size buttons step, persist, and disable at the bounds', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    const minus = document.getElementById('fontMinusBtn');
+    const plus = document.getElementById('fontPlusBtn');
+    assert(minus && plus, 'font-size buttons missing in quiz bar');
+    const scale = () => document.documentElement.style.getPropertyValue('--qscale');
+    eq(scale(), '1', 'default text scale should be 1');
+    plus.click();
+    eq(scale(), '1.15', 'plus did not step the scale up');
+    eq(JSON.parse(window.localStorage.getItem('qb.textScale')), 1.15, 'scale not persisted');
+    plus.click();
+    eq(scale(), '1.3', 'plus did not reach the largest step');
+    eq(plus.disabled, true, 'plus should disable at the largest step');
+    minus.click();
+    eq(scale(), '1.15', 'minus did not step back down');
+  });
+
+  it('starts at the persisted largest text scale with plus disabled', () => {
+    const { document, window } = boot({ seed: { 'qb.textScale': 1.3 } });
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    eq(document.documentElement.style.getPropertyValue('--qscale'), '1.3', 'seeded scale not applied');
+    eq(document.getElementById('fontPlusBtn').disabled, true, 'plus enabled at the largest step');
   });
 
   it('increments the wrong counter in the top bar', () => {
@@ -277,6 +353,8 @@ group('EXAM MODE · answers hidden until the end', () => {
     openCourseReady(document, window);
     ev(window, 'setStudyAutoAdvanceMs(60)');
     setMode(document, 'exam');
+    assert(document.getElementById('studySettings').style.display === 'none',
+      'study auto-advance panel visible in exam setup');
     startQuizByClick(document);
     eq(document.querySelector('.quiz-jump'), null, 'study navigation dock rendered in exam mode');
     eq(document.getElementById('studyJumpInput'), null, 'question-number box rendered in exam mode');

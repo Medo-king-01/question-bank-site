@@ -151,11 +151,36 @@ function chooseOption(i, o, restoreFocus = true){
     keepScroll(i);
     studyNavIndex = i;
     updateStudyNavButtons(i);
-    /* UX: give the eye a few seconds to check the feedback, then move to
-       the next question. Manual navigation/scrolling cancels it. */
+    /* Pause to read the feedback, then auto-advance. */
     scheduleStudyAutoAdvance(i);
   }
 }
+/* Question text size: --qscale steps persisted as qb.textScale. */
+const TEXT_SCALES = [0.9, 1, 1.15, 1.3];
+let textScaleIdx = (() => {
+  const saved = Number(store.get('qb.textScale', 1));
+  let best = 1, bestDiff = Infinity;
+  TEXT_SCALES.forEach((s, i) => { const d = Math.abs(s - saved); if (d < bestDiff){ bestDiff = d; best = i; } });
+  return best;
+})();
+function applyTextScale(){
+  document.documentElement.style.setProperty('--qscale', String(TEXT_SCALES[textScaleIdx]));
+}
+function updateFontButtons(){
+  const minus = $('#fontMinusBtn'), plus = $('#fontPlusBtn');
+  if (minus) minus.disabled = textScaleIdx <= 0;
+  if (plus) plus.disabled = textScaleIdx >= TEXT_SCALES.length - 1;
+}
+function stepTextScale(delta){
+  const nextIdx = Math.min(TEXT_SCALES.length - 1, Math.max(0, textScaleIdx + delta));
+  if (nextIdx === textScaleIdx) return;
+  textScaleIdx = nextIdx;
+  store.set('qb.textScale', TEXT_SCALES[textScaleIdx]);
+  applyTextScale();
+  updateFontButtons();
+}
+applyTextScale();
+
 function goToExamQuestion(index){
   if (state.mode !== 'exam' || !state.quiz.length) return;
   state.idx = Math.min(state.quiz.length - 1, Math.max(0, index));
@@ -183,6 +208,8 @@ function renderQuiz(){
       <span class="pill" dir="ltr">${done} / ${total}</span>
       ${exam ? '' : `<span class="pill ok">✓ ${ok}</span><span class="pill bad">✕ ${bad}</span>`}
     </div>
+    <button type="button" class="icon-btn ghost qfont-btn" id="fontMinusBtn" aria-label="تصغير خط الأسئلة" title="تصغير الخط">A−</button>
+    <button type="button" class="icon-btn ghost qfont-btn" id="fontPlusBtn" aria-label="تكبير خط الأسئلة" title="تكبير الخط">A+</button>
     <span class="sr-only" id="timerAlert" role="status" aria-live="polite"></span>
     <button class="primary" id="finishBtn" style="padding:10px 18px;font-size:14px">${exam?'تسليم':'النتيجة'}</button>
   </div></div>`;
@@ -203,7 +230,7 @@ function renderQuiz(){
       </div>`;
     $('#prevBtn').onclick = () => goToExamQuestion(state.idx - 1);
     if ($('#nextBtn')) $('#nextBtn').onclick = () => goToExamQuestion(state.idx + 1);
-    if ($('#finishBtn2')) $('#finishBtn2').onclick = () => finish();
+    if ($('#finishBtn2')) $('#finishBtn2').onclick = () => requestFinish();
     document.querySelectorAll('[data-jump]').forEach(b=> b.onclick = () => goToExamQuestion(+b.dataset.jump));
   } else {
     const firstOpen = state.quiz.findIndex((_, idx) => state.answers[idx] === undefined);
@@ -242,11 +269,58 @@ function renderQuiz(){
   const studyJumpForm = $('#studyJumpForm');
   if (studyJumpForm) studyJumpForm.onsubmit = (e) => { e.preventDefault(); submitStudyJump(); };
   if (!exam) updateStudyNavButtons(studyNavIndex);
-  $('#finishBtn').onclick = () => finish();
+  $('#finishBtn').onclick = () => requestFinish();
+  const fontMinusBtn = $('#fontMinusBtn'), fontPlusBtn = $('#fontPlusBtn');
+  if (fontMinusBtn) fontMinusBtn.onclick = () => stepTextScale(-1);
+  if (fontPlusBtn) fontPlusBtn.onclick = () => stepTextScale(1);
+  updateFontButtons();
+  const studyJumpInputEl = $('#studyJumpInput');
+  if (studyJumpInputEl) studyJumpInputEl.onfocus = (e) => e.target.select();
   wireZoom();
 
   wireQuizCard(document);
   startExamTimer();
+}
+
+/* Confirm manual finish when questions remain; timer expiry bypasses. */
+let finishReturnFocus = null;
+function closeFinishConfirm(){
+  const box = document.querySelector('.finish-confirm');
+  if (!box) return;
+  box.remove();
+  document.body.classList.remove('confirm-open');
+  if (finishReturnFocus) focusWithoutScroll(finishReturnFocus);
+  finishReturnFocus = null;
+}
+function requestFinish(){
+  if (state.view !== 'quiz'){ finish(); return; }
+  const left = state.quiz.length - answeredCount();
+  if (left <= 0){ finish(); return; }
+  if (document.querySelector('.finish-confirm')) return;
+  clearStudyAutoAdvance();
+  finishReturnFocus = document.activeElement;
+  const box = document.createElement('div');
+  box.className = 'finish-confirm';
+  box.setAttribute('role', 'alertdialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-labelledby', 'finishConfirmTitle');
+  box.setAttribute('aria-describedby', 'finishConfirmText');
+  box.innerHTML = `<div class="finish-confirm-card"><h2 id="finishConfirmTitle">إنهاء الاختبار؟</h2><p id="finishConfirmText">عدد الأسئلة بدون إجابة: <b>${left}</b> من ${state.quiz.length}. ستُحسب إجاباتك الحالية كما هي عند الإنهاء.</p><div class="finish-confirm-actions"><button type="button" class="primary" id="finishConfirmNo">متابعة الأسئلة</button><button type="button" class="ghost-btn" id="finishConfirmYes">إنهاء وإظهار النتيجة</button></div></div>`;
+  box.onclick = (e) => { if (e.target === box) closeFinishConfirm(); };
+  box.onkeydown = (e) => {
+    if (e.key === 'Escape'){ e.preventDefault(); closeFinishConfirm(); }
+    else if (e.key === 'Tab'){
+      const btns = [$('#finishConfirmNo', box), $('#finishConfirmYes', box)];
+      const first = btns[0], last = btns[1];
+      if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    }
+  };
+  $('#finishConfirmNo', box).onclick = () => closeFinishConfirm();
+  $('#finishConfirmYes', box).onclick = () => { closeFinishConfirm(); finish(); };
+  document.body.appendChild(box);
+  document.body.classList.add('confirm-open');
+  $('#finishConfirmNo', box).focus();
 }
 
 let lightboxReturnFocus = null;
@@ -287,10 +361,7 @@ function wireZoom(){
   });
 }
 
-/* ---------- study-mode question navigation (UX) ----------
-   Previous/next scroll between cards, a number box jumps straight to a
-   question, and choosing an answer auto-advances after a short pause so
-   the feedback (✓/✕ + correct answer) can actually be read first. */
+/* Study navigation dock + auto-advance after answering. */
 let STUDY_AUTO_ADVANCE_MS = 2000;   // let (not const) so tests can shorten it
 let studyNavIndex = 0;              // last targeted question (0-based)
 let studyAutoTimer = null;
@@ -304,6 +375,7 @@ function scheduleStudyAutoAdvance(i){
   clearStudyAutoAdvance();
   if (state.view !== 'quiz' || state.mode !== 'study') return;
   if (i < 0 || i >= state.quiz.length - 1) return;   // last question: stay
+  if (state.studyAutoAdvance === false) return;       // turned off in setup
   studyAutoFrom = i;
   studyAutoTimer = setTimeout(() => {
     studyAutoTimer = null;
@@ -351,6 +423,10 @@ function updateStudyNavButtons(i){
   if (prev) prev.disabled = cur <= 0;
   if (next) next.disabled = cur >= total - 1;
   if (input && document.activeElement !== input) input.value = String(cur + 1);
+  /* Outline the current card. */
+  document.querySelectorAll('.q.q-current').forEach(el => el.classList.remove('q-current'));
+  const card = document.getElementById('q' + cur);
+  if (card) card.classList.add('q-current');
 }
 function focusStudyQuestion(i){
   const t = clampStudyIndex(i);
@@ -366,12 +442,13 @@ function goStudyQuestion(i){
 function stepStudyQuestion(delta){
   goStudyQuestion(currentStudyIndex() + delta);
 }
-/* With 100+ questions on one study page, jump straight to the first
-   unanswered card (or to the finish button when everything is answered). */
+/* Jump to the first unanswered card (or finish button when none left). */
 function jumpToNextUnanswered(){
   clearStudyAutoAdvance();
   const i = state.quiz.findIndex((_, idx) => state.answers[idx] === undefined);
   if (i < 0){ const fb = $('#finishBtn'); if (fb) fb.focus(); return; }
+  const msg = $('#studyJumpMsg');
+  if (msg) msg.textContent = `تم الانتقال إلى أول سؤال بدون إجابة: السؤال ${i + 1} من ${state.quiz.length} — متبقي ${state.quiz.length - answeredCount()} بدون إجابة`;
   focusStudyQuestion(i);
 }
 function parseStudyJumpInput(raw){
@@ -396,9 +473,7 @@ function submitStudyJump(){
   if (msg) msg.textContent = `تم الانتقال إلى السؤال ${n} من ${state.quiz.length}`;
   goStudyQuestion(n - 1);
 }
-/* Keep the dock's current-question state in sync while the student scrolls
-   freely, and let any deliberate interaction cancel a pending auto-advance
-   (the pause exists to read the feedback, never to fight the user). */
+/* Scroll sync + manual-interaction cancellation for auto-advance. */
 let studyScrollRaf = 0;
 function syncStudyNavFromViewport(){
   if (state.view !== 'quiz' || state.mode !== 'study') return;

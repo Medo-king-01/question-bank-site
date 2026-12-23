@@ -164,7 +164,7 @@
 }
 /* Paper copy of the current question list: no chrome, no motion, no ink waste. */
 @media print{
-  .top,.foot,.pwa-toast,.support-notice,.skip-link,.qbar,.q-actions,.zoombar,.quiz-jump,.pr-controls,.pr-shortcuts{display:none!important}
+  .top,.foot,.pwa-toast,.support-notice,.skip-link,.qbar,.q-actions,.zoombar,.quiz-jump,.finish-confirm,.pr-controls,.pr-shortcuts{display:none!important}
   body{background:#fff!important;color:#000!important}
   body::before,body::after{display:none!important}
   .wrap{max-width:none}

@@ -371,6 +371,10 @@ function renderCourse(){
     <div class="label">خيارات</div>
     <label class="switch"><input type="checkbox" id="shuffleChk" ${state.shuffle?'checked':''}><span class="track"></span> ترتيب عشوائي للأسئلة</label>
 
+    <div class="exam-settings" id="studySettings" style="${state.mode==='study'?'':'display:none'}">
+      <label class="switch"><input type="checkbox" id="studyAutoChk" ${state.studyAutoAdvance?'checked':''}><span class="track"></span>الانتقال التلقائي للسؤال التالي بعد الإجابة (ثانيتان)</label>
+    </div>
+
     <div class="exam-settings" id="examSettings" style="${state.mode==='exam'?'':'display:none'}">
       <div class="exam-setting">
         <label for="examCount">عدد أسئلة الامتحان</label>
@@ -411,6 +415,7 @@ function renderCourse(){
     focusWithoutScroll($(`.modecard[data-mode="${state.mode}"]`));
   };
   $('#shuffleChk').onchange = e => { state.shuffle = e.target.checked; };
+  $('#studyAutoChk').onchange = e => { state.studyAutoAdvance = e.target.checked; store.set('qb.studyAutoAdvance', state.studyAutoAdvance); };
   const updateStartLabel=()=>{
     const count=state.mode==='exam'&&state.examCount!=='all'?Math.min(Number(state.examCount),nSel):nSel;
     $('#startBtn').textContent=`ابدأ الحل (${count} سؤال)`;

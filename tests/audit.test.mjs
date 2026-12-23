@@ -39,6 +39,7 @@ group('AUDIT · filtered sessions and history integrity', () => {
     eq(rec.id, originalId);
     eq(rec.answered, 1, 'post-resume answer was not linked to the original session');
     click(second.window, second.document.querySelector('#finishBtn'));
+    click(second.window, second.document.querySelector('#finishConfirmYes'));
     click(second.window, second.document.querySelector('#backCourse'));
     eq(ev(second.window, 'state.view'), 'course');
     eq(ev(second.window, 'state.course.id'), 'db', 'search result did not return to db');
@@ -67,6 +68,7 @@ group('AUDIT · filtered sessions and history integrity', () => {
       click(second.window, second.document.querySelector('#resumeBtn'));
       eq(ev(second.window, 'state.course.id'), id);
       click(second.window, second.document.querySelector('#finishBtn'));
+      click(second.window, second.document.querySelector('#finishConfirmYes'));
       includes(second.document.querySelector('#backCourse').textContent, 'للتحليلات');
       click(second.window, second.document.querySelector('#backCourse'));
       eq(ev(second.window, 'state.view'), 'analytics');
@@ -93,6 +95,7 @@ group('AUDIT · filtered sessions and history integrity', () => {
     eq(ev(window, 'loadHistory().sessions[0].answered'), 0, 'reset left stale live counters');
     click(window, document.querySelector('.opt'));
     click(window, document.querySelector('#finishBtn'));
+    click(window, document.querySelector('#finishConfirmYes'));
     eq(ev(window, 'loadHistory().sessions[0].finished'), true);
     click(window, document.querySelector('#anBtn'));
     eq(ev(window, 'loadHistory().sessions[0].finished'), true, 'analytics reopened a result');
