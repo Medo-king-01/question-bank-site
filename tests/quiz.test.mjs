@@ -112,18 +112,6 @@ group('STUDY MODE · instant feedback', () => {
     eq(document.activeElement && document.activeElement.id, 'qh1', 'prev did not move back to question 2');
   });
 
-  it('dock progress strip tracks the answered percentage', () => {
-    const { document, window } = boot();
-    openCourseReady(document, window);
-    startQuizByClick(document);
-    const fill = document.getElementById('studyNavProgressFill');
-    assert(fill, 'dock progress fill missing');
-    eq(fill.style.width, '0%', 'progress should start at 0%');
-    clickOption(document, 0, 1);
-    const total = ev(window, 'state.quiz.length');
-    eq(fill.style.width, Math.round(100 / total) + '%', 'progress did not move after answering');
-  });
-
   it('question-number box jumps straight to the typed question (incl. Arabic-Indic digits)', () => {
     const { document, window } = boot();
     openCourseReady(document, window);

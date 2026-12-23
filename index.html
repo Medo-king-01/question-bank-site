@@ -450,8 +450,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   box-shadow:var(--shadow-sm);scroll-margin-top:calc(var(--topH) + var(--qbarH) + 14px);
   transition:border-color .15s
 }
-.q.q-current{border-color:var(--accent-text);animation:q-current-in .45s ease-out forwards}
-@keyframes q-current-in{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent),var(--shadow-sm)}to{box-shadow:0 0 0 1px var(--accent),var(--shadow-sm)}}
+.q.q-current{border-color:var(--accent-text);box-shadow:0 0 0 1px var(--accent),var(--shadow-sm)}
 .q-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}
 .qnum{
   flex:0 0 auto;min-width:38px;height:38px;padding:0 10px;border-radius:12px;display:grid;place-items:center;
@@ -514,43 +513,27 @@ body.lightbox-open{overflow:hidden}
 
 /* exam nav + study navigation dock */
 .quiz-jump{position:fixed;inset-inline:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:45;display:flex;justify-content:center;padding-inline:12px;pointer-events:none}
-.study-nav{position:relative;pointer-events:auto;display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:8px;box-shadow:var(--shadow),inset 0 1px 0 color-mix(in srgb,var(--color-5) 14%,transparent);animation:dock-in .45s cubic-bezier(.22,1,.36,1)}
-@keyframes dock-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.study-nav-progress{position:absolute;top:0;inset-inline:20px;height:3px;border-radius:99px;overflow:hidden;pointer-events:none}
-.study-nav-progress i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .45s cubic-bezier(.22,1,.36,1)}
-.study-nav-btn{min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:transform .18s,background .18s,border-color .18s,color .18s}
-.study-nav-btn:hover:not(:disabled){border-color:var(--accent-text);color:var(--accent-text);transform:translateY(-1px);background:var(--accent-soft)}
-.study-nav-btn:active:not(:disabled){transform:scale(.94)}
-.study-nav-arrow{display:inline-flex;transition:transform .18s cubic-bezier(.22,1,.36,1)}
-.study-nav-btn:hover:not(:disabled) .study-nav-arrow-prev{transform:translateX(3px)}
-.study-nav-btn:hover:not(:disabled) .study-nav-arrow-next{transform:translateX(-3px)}
+.study-nav{pointer-events:auto;display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:8px;box-shadow:var(--shadow)}
+.study-nav-btn{min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.study-nav-btn:hover:not(:disabled){border-color:var(--accent-text);color:var(--accent-text)}
 .study-nav-btn:disabled{opacity:.45;cursor:not-allowed}
 .study-nav-btn:focus-visible,.study-jump-go:focus-visible,#studyJumpInput:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .study-jump-form{display:flex;align-items:center;gap:6px}
-#studyJumpInput{width:76px;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:15px;text-align:center;padding:0 10px;transition:width .2s cubic-bezier(.22,1,.36,1),border-color .18s}
-#studyJumpInput:focus{width:94px}
+#studyJumpInput{width:76px;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:15px;text-align:center;padding:0 10px}
 #studyJumpInput[aria-invalid="true"]{border-color:var(--bad)}
 .study-jump-go{min-height:48px;padding:0 15px;border-radius:999px;border:none;background:var(--accent-fill);color:var(--ink-on-accent);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
-.study-jump-go{transition:transform .15s,background .18s}
 .study-jump-go:hover{background:var(--accent-hover)}
-.study-jump-go:active{transform:scale(.94)}
 .study-nav-sep{width:1px;height:28px;background:var(--line);flex:none}
 @media (max-width:560px){
   .study-nav{gap:6px;padding:6px}
   .study-nav-btn{padding:0 12px}
   .study-nav-label{display:none}
   #studyJumpInput{width:62px}
-  #studyJumpInput:focus{width:78px}
   .study-jump-go{padding:0 11px}
 }
-.quiz-jump-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-sm);flex:none;transition:transform .18s,border-color .18s,background .18s}
-.quiz-jump-btn:hover{border-color:var(--accent);transform:translateY(-2px);background:var(--accent-soft)}
-.quiz-jump-btn:active{transform:scale(.92)}
+.quiz-jump-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-sm);flex:none}
+.quiz-jump-btn:hover{border-color:var(--accent)}
 .quiz-jump-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-@media (prefers-reduced-motion: reduce){
-  .study-nav,.q.q-current{animation:none}
-  .study-nav-btn,.study-jump-go,.quiz-jump-btn,.study-nav-arrow,#studyJumpInput,.study-nav-progress i{transition:none}
-}
 .qfont-btn{font-weight:900}
 .qfont-btn:disabled{opacity:.4;cursor:not-allowed}
 body.confirm-open{overflow:hidden}
@@ -4954,14 +4937,13 @@ function renderQuiz(){
     app.innerHTML = `${bar}<div class="qlist">${state.quiz.map((q,i)=>qCard(q,i)).join('')}</div>
       <div class="quiz-jump">
         <div class="study-nav" role="group" aria-label="التنقل بين الأسئلة">
-          <span class="study-nav-progress" aria-hidden="true"><i id="studyNavProgressFill"></i></span>
-          <button type="button" class="study-nav-btn" id="studyPrevBtn" aria-label="السؤال السابق" title="السؤال السابق"><span class="study-nav-arrow study-nav-arrow-prev" aria-hidden="true">→</span><span class="study-nav-label">السابق</span></button>
+          <button type="button" class="study-nav-btn" id="studyPrevBtn" aria-label="السؤال السابق" title="السؤال السابق"><span aria-hidden="true">→</span><span class="study-nav-label">السابق</span></button>
           <form class="study-jump-form" id="studyJumpForm" novalidate>
             <label class="sr-only" for="studyJumpInput">الانتقال إلى رقم السؤال</label>
             <input id="studyJumpInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" dir="ltr" placeholder="1-${total}" aria-describedby="studyJumpHint">
             <button type="submit" class="study-jump-go" id="studyJumpGoBtn" aria-label="اذهب إلى السؤال المكتوب">اذهب</button>
           </form>
-          <button type="button" class="study-nav-btn" id="studyNextBtn" aria-label="السؤال التالي" title="السؤال التالي"><span class="study-nav-label">التالي</span><span class="study-nav-arrow study-nav-arrow-next" aria-hidden="true">←</span></button>
+          <button type="button" class="study-nav-btn" id="studyNextBtn" aria-label="السؤال التالي" title="السؤال التالي"><span class="study-nav-label">التالي</span><span aria-hidden="true">←</span></button>
           <span class="study-nav-sep" aria-hidden="true"></span>
           <button type="button" class="quiz-jump-btn" id="jumpNextBtn" aria-label="الانتقال إلى أول سؤال غير مجاب" title="أول سؤال غير مجاب">${IC.chevDown2}</button>
           <button type="button" class="quiz-jump-btn" id="jumpTopBtn" aria-label="العودة إلى أعلى الأسئلة" title="العودة للأعلى">${IC.arrowUp}</button>
@@ -5082,7 +5064,6 @@ function wireZoom(){
 let STUDY_AUTO_ADVANCE_MS = 2000;   // let (not const) so tests can shorten it
 let STUDY_CORRECT_ADVANCE_MS = 1000;  // correct-answer pause (tests shorten it too)
 let studyNavIndex = 0;              // last targeted question (0-based)
-let studyCurrentCard = null;        // element currently outlined as current
 let studyAutoTimer = null;
 let studyAutoFrom = -1;
 
@@ -5142,16 +5123,10 @@ function updateStudyNavButtons(i){
   if (prev) prev.disabled = cur <= 0;
   if (next) next.disabled = cur >= total - 1;
   if (input && document.activeElement !== input) input.value = String(cur + 1);
-  /* Outline the current card (only on change, so its pulse animation
-     does not restart on every scroll tick). */
+  /* Outline the current card. */
+  document.querySelectorAll('.q.q-current').forEach(el => el.classList.remove('q-current'));
   const card = document.getElementById('q' + cur);
-  if (card && card !== studyCurrentCard){
-    if (studyCurrentCard) studyCurrentCard.classList.remove('q-current');
-    studyCurrentCard = card;
-    card.classList.add('q-current');
-  }
-  const fill = $('#studyNavProgressFill');
-  if (fill) fill.style.width = (total ? Math.round(answeredCount() / total * 100) : 0) + '%';
+  if (card) card.classList.add('q-current');
 }
 function focusStudyQuestion(i){
   const t = clampStudyIndex(i);
