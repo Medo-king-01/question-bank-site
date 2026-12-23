@@ -76,6 +76,24 @@ group('STUDY MODE · instant feedback', () => {
       'feedback missing after the partial refresh');
   });
 
+  it('floating study buttons jump to the next unanswered question and to the top', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    clickOption(document, 0, 0);
+    const nextBtn = document.getElementById('jumpNextBtn');
+    assert(nextBtn, 'next-unanswered button missing in study mode');
+    nextBtn.click();
+    eq(document.activeElement && document.activeElement.id, 'qh1',
+      'focus did not land on the first unanswered question');
+    let topArg = null;
+    const originalScrollTo = window.scrollTo;
+    window.scrollTo = (arg) => { topArg = arg; };
+    try { document.getElementById('jumpTopBtn').click(); }
+    finally { window.scrollTo = originalScrollTo; }
+    assert(topArg && topArg.top === 0, 'top button did not request scroll to top');
+  });
+
   it('increments the wrong counter in the top bar', () => {
     const { document, window } = boot();
     openCourseReady(document, window);
@@ -295,6 +313,19 @@ group('TIMER · exam deadline', () => {
     eq(ev(window, 'state.view'), 'result', 'did not submit after the deadline');
     eq(ev(window, 'state.timeExpired'), true, 'timeExpired flag not set');
     includes(text(document), 'انتهى وقت الامتحان', 'expiry message');
+  });
+
+  it('announces once when under a minute remains', () => {
+    const { document, window } = boot({
+      seed: { 'qb.examSettings': { count: 'all', timerEnabled: true, timerMinutes: 30 } },
+    });
+    openCourseReady(document, window);
+    setMode(document, 'exam');
+    startQuizByClick(document);
+    ev(window, 'state.deadline = Date.now() + 30000; startExamTimer();');
+    const alertBox = document.querySelector('#timerAlert');
+    assert(alertBox, 'timer live region missing');
+    includes(alertBox.textContent, 'أقل من دقيقة', 'one-minute announcement');
   });
 
   it('formats remaining time correctly', () => {

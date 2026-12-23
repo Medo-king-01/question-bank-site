@@ -60,5 +60,7 @@ group('RENDER · welcome panel', () => {
   it('keeps motion optional for visitors who request reduced motion', () => {
     const css = read('src/styles/polish.css');
     assert(/prefers-reduced-motion:\s*reduce/.test(css), 'reduced-motion support is missing');
+    assert(css.includes('@media print'), 'print stylesheet missing');
+    assert(css.includes('.quiz-jump'), 'print rules must hide floating quiz buttons');
   });
 });

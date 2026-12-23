@@ -359,7 +359,7 @@ function renderCourse(){
     <div class="modecards" id="modeCards" role="group" aria-label="طريقة الحل">
       <button type="button" class="modecard ${state.mode==='study'?'sel':''}" data-mode="study" aria-pressed="${state.mode==='study'}">
         <span class="mi" aria-hidden="true" style="color:var(--accent);display:inline-flex">${IC.bolt}</span>
-        <span class="modecopy"><b>وضع التدريب</b><span>تصحيح فوري لكل سؤال مع إظهار الإجابة الصحيحة، وتقدر تشوف الشرح لحظة الاختيار.</span></span>
+        <span class="modecopy"><b>وضع التدريب</b><span>تصحيح فوري لكل سؤال مع إظهار الإجابة الصحيحة، وتقدر تشوف ملاحظة السؤال لحظة الاختيار.</span></span>
       </button>
       <button type="button" class="modecard ${state.mode==='exam'?'sel':''}" data-mode="exam" aria-pressed="${state.mode==='exam'}">
         <span class="mi" aria-hidden="true" style="color:var(--accent);display:inline-flex">${IC.exam}</span>
@@ -389,6 +389,7 @@ function renderCourse(){
       <button class="primary" id="startBtn" ${nSel?'':'disabled'}>ابدأ الحل (${state.mode==='exam' && state.examCount!=='all'?Math.min(Number(state.examCount),nSel):nSel} سؤال)</button>
       ${best !== undefined ?`<span style="color:var(--ink-soft);font-size:13.5px">أفضل نتيجة: ${best}%</span>`:''}
     </div>
+    <p class="kbd-hint">اختصارات لوحة المفاتيح داخل الاختبار: الأرقام (١–٤) للاختيار · الأسهم ↑↓ للتنقل بين الاختيارات · Enter لإظهار الإجابة في وضع التدريب</p>
   </div>`;
 
   const searchInput = $('#courseSearch');

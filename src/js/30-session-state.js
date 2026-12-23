@@ -78,7 +78,13 @@ function resumeSession(){
     });
     updateHistorySession();
   }
-  render(); window.scrollTo(0,0);
+  render();
+  /* UX: resume where the student actually stopped, not at the top. */
+  if (state.view === 'quiz' && state.mode === 'study'){
+    const i = state.quiz.findIndex((_, idx) => state.answers[idx] === undefined);
+    if (i > 0){ keepScroll(i); return; }
+  }
+  window.scrollTo(0,0);
 }
 function dropSession(){ try{localStorage.removeItem(SKEY)}catch{} }
 
@@ -110,6 +116,7 @@ const state = {
   originCourseId:null, searchQuery:''
 };
 let examTimerHandle = null;
+let examTimerWarnedDeadline = 0;   // one 1-minute announcement per deadline
 function stopExamTimer(){
   if (examTimerHandle !== null){ clearInterval(examTimerHandle); examTimerHandle = null; }
 }
@@ -123,6 +130,11 @@ function startExamTimer(){
   const tick=()=>{
     const left=Math.max(0,state.deadline-Date.now()),pill=$('#timerPill');
     if(pill){pill.textContent=formatRemaining(left);pill.classList.toggle('low',left<=60000);}
+    if(left<=60000 && examTimerWarnedDeadline!==state.deadline){
+      examTimerWarnedDeadline=state.deadline;
+      const alertBox=$('#timerAlert');
+      if(alertBox) alertBox.textContent='تنبيه: تبقى أقل من دقيقة على نهاية الوقت';
+    }
     if(left<=0){stopExamTimer();finish(true);}
   };
   tick();

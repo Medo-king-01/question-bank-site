@@ -119,6 +119,10 @@ body.lightbox-open{overflow:hidden}
 .mini:hover{color:var(--accent-text);border-color:var(--accent-text)}
 
 /* exam nav */
+.quiz-jump{position:fixed;inset-inline-end:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:45;display:flex;flex-direction:column;gap:8px}
+.quiz-jump-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-sm)}
+.quiz-jump-btn:hover{border-color:var(--accent)}
+.quiz-jump-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .exam-card{max-width:900px;margin:0 auto;padding:24px 0 40px}
 .nav{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:22px;flex-wrap:wrap}
 .jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}

@@ -173,6 +173,7 @@ function renderQuiz(){
       <span class="pill" dir="ltr">${done} / ${total}</span>
       ${exam ? '' : `<span class="pill ok">✓ ${ok}</span><span class="pill bad">✕ ${bad}</span>`}
     </div>
+    <span class="sr-only" id="timerAlert" role="status" aria-live="polite"></span>
     <button class="primary" id="finishBtn" style="padding:10px 18px;font-size:14px">${exam?'تسليم':'النتيجة'}</button>
   </div></div>`;
 
@@ -195,10 +196,17 @@ function renderQuiz(){
     if ($('#finishBtn2')) $('#finishBtn2').onclick = () => finish();
     document.querySelectorAll('[data-jump]').forEach(b=> b.onclick = () => goToExamQuestion(+b.dataset.jump));
   } else {
-    app.innerHTML = `${bar}<div class="qlist">${state.quiz.map((q,i)=>qCard(q,i)).join('')}</div>`;
+    app.innerHTML = `${bar}<div class="qlist">${state.quiz.map((q,i)=>qCard(q,i)).join('')}</div>
+      <div class="quiz-jump">
+        <button type="button" class="quiz-jump-btn" id="jumpNextBtn" aria-label="الانتقال إلى أول سؤال غير مجاب" title="أول سؤال غير مجاب">${IC.chevDown2}</button>
+        <button type="button" class="quiz-jump-btn" id="jumpTopBtn" aria-label="العودة إلى أعلى الأسئلة" title="العودة للأعلى">${IC.arrowUp}</button>
+      </div>`;
   }
 
   $('#quitBtn').onclick = leaveQuiz;
+  const jumpNextBtn = $('#jumpNextBtn'), jumpTopBtn = $('#jumpTopBtn');
+  if (jumpNextBtn) jumpNextBtn.onclick = jumpToNextUnanswered;
+  if (jumpTopBtn) jumpTopBtn.onclick = () => window.scrollTo({top: 0, behavior: 'auto'});
   $('#finishBtn').onclick = () => finish();
   wireZoom();
 
@@ -242,6 +250,15 @@ function wireZoom(){
     const trigger = img.closest('.qfig-zoom') || img;
     trigger.onclick = e => { e.stopPropagation(); openLightbox(img.dataset.zoom, trigger); };
   });
+}
+
+/* UX: with 100+ questions on one study page, jump straight to the first
+   unanswered card (or to the finish button when everything is answered). */
+function jumpToNextUnanswered(){
+  const i = state.quiz.findIndex((_, idx) => state.answers[idx] === undefined);
+  if (i < 0){ const fb = $('#finishBtn'); if (fb) fb.focus(); return; }
+  keepScroll(i);
+  focusWithoutScroll(document.getElementById('qh' + i));
 }
 
 function keepScroll(i){
