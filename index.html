@@ -4844,7 +4844,7 @@ function wireZoom(){
    Previous/next scroll between cards, a number box jumps straight to a
    question, and choosing an answer auto-advances after a short pause so
    the feedback (✓/✕ + correct answer) can actually be read first. */
-let STUDY_AUTO_ADVANCE_MS = 3000;   // let (not const) so tests can shorten it
+let STUDY_AUTO_ADVANCE_MS = 2000;   // let (not const) so tests can shorten it
 let studyNavIndex = 0;              // last targeted question (0-based)
 let studyAutoTimer = null;
 let studyAutoFrom = -1;
