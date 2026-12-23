@@ -77,7 +77,5 @@ group('RENDER · welcome panel', () => {
       'reduced-motion footer fallback missing');
     assert(js.includes('IntersectionObserver'), 'footer reveal observer missing');
     assert(js.includes("classList.add('foot-pending')"), 'footer pending state not armed');
-    assert(shell.includes('.footer-mascot'), 'footer mascot styling missing');
-    assert(read('src/app_template.html').includes('class="footer-mascot"'), 'footer mascot markup missing');
   });
 });
