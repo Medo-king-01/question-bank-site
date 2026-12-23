@@ -259,4 +259,20 @@ window.addEventListener('pageshow', syncSupportNudge);
   });
 })();
 
+/* Footer entrance: rise into view when scrolled to. The pending state is
+   armed synchronously here (the script runs right after the footer
+   markup), so there is no flash-then-hide; without IntersectionObserver
+   the footer simply appears at once. */
+(function initFooterReveal(){
+  const foot = document.querySelector('.foot');
+  if (!foot) return;
+  foot.classList.add('foot-pending');
+  const reveal = () => { foot.classList.remove('foot-pending'); foot.classList.add('foot-in'); };
+  if (!('IntersectionObserver' in window)){ reveal(); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting){ reveal(); io.disconnect(); } });
+  }, {threshold: .12});
+  io.observe(foot);
+})();
+
 render();
