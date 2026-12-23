@@ -238,13 +238,14 @@ function renderQuiz(){
     app.innerHTML = `${bar}<div class="qlist">${state.quiz.map((q,i)=>qCard(q,i)).join('')}</div>
       <div class="quiz-jump">
         <div class="study-nav" role="group" aria-label="التنقل بين الأسئلة">
-          <button type="button" class="study-nav-btn" id="studyPrevBtn" aria-label="السؤال السابق" title="السؤال السابق"><span aria-hidden="true">→</span><span class="study-nav-label">السابق</span></button>
+          <span class="study-nav-progress" aria-hidden="true"><i id="studyNavProgressFill"></i></span>
+          <button type="button" class="study-nav-btn" id="studyPrevBtn" aria-label="السؤال السابق" title="السؤال السابق"><span class="study-nav-arrow study-nav-arrow-prev" aria-hidden="true">→</span><span class="study-nav-label">السابق</span></button>
           <form class="study-jump-form" id="studyJumpForm" novalidate>
             <label class="sr-only" for="studyJumpInput">الانتقال إلى رقم السؤال</label>
             <input id="studyJumpInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" dir="ltr" placeholder="1-${total}" aria-describedby="studyJumpHint">
             <button type="submit" class="study-jump-go" id="studyJumpGoBtn" aria-label="اذهب إلى السؤال المكتوب">اذهب</button>
           </form>
-          <button type="button" class="study-nav-btn" id="studyNextBtn" aria-label="السؤال التالي" title="السؤال التالي"><span class="study-nav-label">التالي</span><span aria-hidden="true">←</span></button>
+          <button type="button" class="study-nav-btn" id="studyNextBtn" aria-label="السؤال التالي" title="السؤال التالي"><span class="study-nav-label">التالي</span><span class="study-nav-arrow study-nav-arrow-next" aria-hidden="true">←</span></button>
           <span class="study-nav-sep" aria-hidden="true"></span>
           <button type="button" class="quiz-jump-btn" id="jumpNextBtn" aria-label="الانتقال إلى أول سؤال غير مجاب" title="أول سؤال غير مجاب">${IC.chevDown2}</button>
           <button type="button" class="quiz-jump-btn" id="jumpTopBtn" aria-label="العودة إلى أعلى الأسئلة" title="العودة للأعلى">${IC.arrowUp}</button>
@@ -365,6 +366,7 @@ function wireZoom(){
 let STUDY_AUTO_ADVANCE_MS = 2000;   // let (not const) so tests can shorten it
 let STUDY_CORRECT_ADVANCE_MS = 1000;  // correct-answer pause (tests shorten it too)
 let studyNavIndex = 0;              // last targeted question (0-based)
+let studyCurrentCard = null;        // element currently outlined as current
 let studyAutoTimer = null;
 let studyAutoFrom = -1;
 
@@ -424,10 +426,16 @@ function updateStudyNavButtons(i){
   if (prev) prev.disabled = cur <= 0;
   if (next) next.disabled = cur >= total - 1;
   if (input && document.activeElement !== input) input.value = String(cur + 1);
-  /* Outline the current card. */
-  document.querySelectorAll('.q.q-current').forEach(el => el.classList.remove('q-current'));
+  /* Outline the current card (only on change, so its pulse animation
+     does not restart on every scroll tick). */
   const card = document.getElementById('q' + cur);
-  if (card) card.classList.add('q-current');
+  if (card && card !== studyCurrentCard){
+    if (studyCurrentCard) studyCurrentCard.classList.remove('q-current');
+    studyCurrentCard = card;
+    card.classList.add('q-current');
+  }
+  const fill = $('#studyNavProgressFill');
+  if (fill) fill.style.width = (total ? Math.round(answeredCount() / total * 100) : 0) + '%';
 }
 function focusStudyQuestion(i){
   const t = clampStudyIndex(i);

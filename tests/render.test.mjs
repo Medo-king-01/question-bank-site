@@ -62,5 +62,12 @@ group('RENDER · welcome panel', () => {
     assert(/prefers-reduced-motion:\s*reduce/.test(css), 'reduced-motion support is missing');
     assert(css.includes('@media print'), 'print stylesheet missing');
     assert(css.includes('.quiz-jump'), 'print rules must hide floating quiz buttons');
+    const studyCss = read('src/styles/study.css');
+    assert(studyCss.includes('@keyframes dock-in'), 'study dock entrance animation missing');
+    assert(studyCss.includes('@keyframes q-current-in'), 'current-card pulse animation missing');
+    assert(studyCss.includes('.study-nav-progress i'), 'dock progress strip missing');
+    assert(studyCss.includes('.study-nav-arrow-prev'), 'animated dock arrows missing');
+    assert(studyCss.includes('.study-nav,.q.q-current{animation:none}'),
+      'dock animations must respect reduced motion');
   });
 });
