@@ -134,14 +134,19 @@ group('STUDY MODE · instant feedback', () => {
     eq(document.activeElement, before, 'invalid jump moved focus');
   });
 
-  it('moves to the next question immediately when the answer is correct', () => {
+  it('advances after a one-second pause when the answer is correct', async () => {
     const { document, window } = boot();
     openCourseReady(document, window);
+    ev(window, 'setStudyCorrectAdvanceMs(60)');
     startQuizByClick(document);
     const q0 = ev(window, 'state.quiz[0]');
     clickOption(document, 0, q0.ans);
+    const focused = document.activeElement;
+    assert(focused && focused.dataset && focused.dataset.q === '0',
+      'correct answer advanced instantly instead of pausing one second');
+    await new Promise(resolve => setTimeout(resolve, 220));
     eq(document.activeElement && document.activeElement.id, 'qh1',
-      'correct answer did not advance to the next question immediately');
+      'correct answer did not advance after its one-second pause');
   });
 
   it('waits a few seconds before advancing when the answer is wrong', async () => {

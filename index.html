@@ -3064,7 +3064,7 @@ function renderCourse(){
     <label class="switch"><input type="checkbox" id="shuffleChk" ${state.shuffle?'checked':''}><span class="track"></span> ترتيب عشوائي للأسئلة</label>
 
     <div class="exam-settings" id="studySettings" style="${state.mode==='study'?'':'display:none'}">
-      <label class="switch"><input type="checkbox" id="studyAutoChk" ${state.studyAutoAdvance?'checked':''}><span class="track"></span>الانتقال التلقائي للسؤال التالي بعد الإجابة (فوري عند الصواب)</label>
+      <label class="switch"><input type="checkbox" id="studyAutoChk" ${state.studyAutoAdvance?'checked':''}><span class="track"></span>الانتقال التلقائي للسؤال التالي بعد الإجابة (ثانية عند الصواب)</label>
     </div>
 
     <div class="exam-settings" id="examSettings" style="${state.mode==='exam'?'':'display:none'}">
@@ -4720,7 +4720,7 @@ function chooseOption(i, o, restoreFocus = true){
     keepScroll(i);
     studyNavIndex = i;
     updateStudyNavButtons(i);
-    /* Correct: advance now; wrong: pause 2s to read the right answer. */
+    /* Correct: 1s pause; wrong: 2s to read the right answer. */
     scheduleStudyAutoAdvance(i, o === q.ans);
   }
 }
@@ -4932,6 +4932,7 @@ function wireZoom(){
 
 /* Study navigation dock + auto-advance after answering. */
 let STUDY_AUTO_ADVANCE_MS = 2000;   // let (not const) so tests can shorten it
+let STUDY_CORRECT_ADVANCE_MS = 1000;  // correct-answer pause (tests shorten it too)
 let studyNavIndex = 0;              // last targeted question (0-based)
 let studyAutoTimer = null;
 let studyAutoFrom = -1;
@@ -4945,7 +4946,6 @@ function scheduleStudyAutoAdvance(i, correct){
   if (state.view !== 'quiz' || state.mode !== 'study') return;
   if (i < 0 || i >= state.quiz.length - 1) return;   // last question: stay
   if (state.studyAutoAdvance === false) return;       // turned off in setup
-  if (correct){ focusStudyQuestion(i + 1); return; }  // right: move on now
   studyAutoFrom = i;
   studyAutoTimer = setTimeout(() => {
     studyAutoTimer = null;
@@ -4954,7 +4954,7 @@ function scheduleStudyAutoAdvance(i, correct){
     if (state.view !== 'quiz' || state.mode !== 'study') return;
     if (from < 0 || state.answers[from] === undefined) return;  // reset meanwhile
     focusStudyQuestion(from + 1);
-  }, STUDY_AUTO_ADVANCE_MS);
+  }, correct ? STUDY_CORRECT_ADVANCE_MS : STUDY_AUTO_ADVANCE_MS);
 }
 function clampStudyIndex(i){
   const total = state.quiz.length;
