@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # jsdom 31 requires Node >= 22.22.2 (it uses zstd via undici).
           # .nvmrc pins the exact floor instead of a floating "22".
@@ -101,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # jsdom 31 requires Node >= 22.22.2 (it uses zstd via undici).
           node-version-file: ".nvmrc"
