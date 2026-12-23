@@ -1084,6 +1084,7 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   text-decoration:none;text-align:center
 }
 .support-notice-link:hover{filter:brightness(1.06)}
+.support-notice-never{grid-column:1/-1;justify-self:start}
 .support-notice-close{
   min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;
   background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer
@@ -1784,7 +1785,7 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   <p class="support-notice-message">إذا وجدت أن الموقع مفيد لك، وأردت شكر المطوّر، يسعدني متابعتك على المنصة التالية — وشكرًا لك!</p>
   <a id="supportNoticeLink" class="support-notice-link" href="#" target="_blank" rel="noopener noreferrer"></a>
   <button id="supportNoticeClose" class="support-notice-close" type="button" aria-label="ذكرني لاحقًا">لاحقًا</button>
-  <button id="supportNoticeNever" class="support-notice-close" type="button" aria-label="لا تُظهر هذا التنبيه مجددًا">لا تُظهر مجددًا</button>
+  <button id="supportNoticeNever" class="support-notice-close support-notice-never" type="button" aria-label="لا تُظهر هذا التنبيه مجددًا">لا تُظهر مجددًا</button>
 </aside>
 
 <script>

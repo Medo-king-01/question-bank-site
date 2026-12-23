@@ -7,7 +7,7 @@
  *  - index.html links the manifest and registers the worker;
  *  - the offline fallback is a real page, never a blank screen.
  */
-import { it as test, group, assert, eq, trackWindow } from './harness.mjs';
+import { it as test, group, assert, eq, trackWindow, boot, ev } from './harness.mjs';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
@@ -965,6 +965,36 @@ group('PWA·connection', () => {
       if (r < 3 && !EXEMPT.test(sel)) offenders.push(`${sel} ${bgv}/${fgv} = ${r.toFixed(2)}:1`);
     }
     assert(offenders.length === 0, 'dark-mode contrast failures: ' + offenders.join(' | '));
+  });
+
+  test('support nudge permanent dismissal persists (F12)', async () => {
+    const dom = await bootDom();
+    const { window } = dom;
+    const btn = window.document.getElementById('supportNoticeNever');
+    assert(btn, 'permanent-dismiss button missing');
+    btn.click();
+    eq(JSON.parse(window.localStorage.getItem('qb.supportNudge.dismissed.v1')), true,
+      'dismissal was not persisted');
+    dom.window.close();
+  });
+
+  test('a full storage quota surfaces one qb:storage-full event (F21)', () => {
+    /* harness boot() provides a plain-object localStorage whose setItem can be
+       replaced (a real jsdom Storage prototype method ignores assignment). */
+    const { window } = boot();
+    let fired = 0;
+    window.addEventListener('qb:storage-full', () => { fired++; });
+    const original = window.localStorage.setItem;
+    window.localStorage.setItem = () => {
+      const err = new Error('full'); err.name = 'QuotaExceededError'; throw err;
+    };
+    try {
+      ev(window, "store.set('qb.best', {db: 50})");
+      ev(window, "store.set('qb.best', {db: 60})");
+    } finally {
+      window.localStorage.setItem = original;
+    }
+    eq(fired, 1, 'quota event should fire exactly once');
   });
 
   test('the app boots when serviceWorker is unavailable (older browsers, file://)', async () => {

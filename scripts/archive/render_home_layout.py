@@ -44,7 +44,9 @@ except ImportError:  # pragma: no cover - environment problem, not a layout prob
              "python3 -m pip install --break-system-packages pillow")
 
 # Resolve from this file, not from a hardcoded path: CI checks out elsewhere.
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# scripts/archive/<file> -> repo root is three levels up (one more than the
+# pre-archive scripts/ location; fixed in the 2026-12-23 second review).
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 # ---------------------------------------------------------------- extract
@@ -639,7 +641,7 @@ def render(width, theme="light", out="preview.png"):
         d.rectangle([margin, header, margin + content, header + grid_h + border * 2],
                     outline=line, width=max(1, int(border)))
 
-    img.save(f"{ROOT}/docs/screenshots/{out}")
+    img.save(f"{ROOT}/docs/archive/screenshots/{out}")
     return {
         "width": width, "theme": theme, "columns": cols, "rows": rows,
         "collisions": collisions,
@@ -651,7 +653,7 @@ def render(width, theme="light", out="preview.png"):
         "assumptions": assumptions,
         "contrast_badge": round(contrast(urgent, urgent_soft), 2),
         "contrast_number": round(contrast(ink, card), 2),
-        "image": f"docs/screenshots/{out}",
+        "image": f"docs/archive/screenshots/{out}",
     }
 
 
@@ -660,7 +662,7 @@ if __name__ == "__main__":
         problems = self_check()
         print(json.dumps({"ok": not problems, "problems": problems}, indent=1))
         sys.exit(1 if problems else 0)
-    os.makedirs(f"{ROOT}/docs/screenshots", exist_ok=True)
+    os.makedirs(f"{ROOT}/docs/archive/screenshots", exist_ok=True)
     cases = [(1440, "light"), (768, "light"), (390, "light"), (320, "light"),
              (768, "dark"), (390, "dark"), (320, "dark")]
     results = [render(w, t, f"home-progress-{w}-{t}.png") for w, t in cases]

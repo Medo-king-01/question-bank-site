@@ -1,6 +1,6 @@
 # ROADMAP.md — خارطة تطوير مشروع Question Bank Site
 
-> **تنبيه 2026-12-23:** هذه خارطة تاريخية تعود لمرحلة سابقة (709 أسئلة / 32 قسمًا وقت كتابتها). الوضع الحالي موثّق في `docs/project-audit-2026-12-23.md`: **8 مقررات · 117 قسمًا · 1,493 سؤالًا · 264 اختبار JavaScript · 21 اختبار Python**. لا تُستخدم أعداد هذا الملف كمرجع للوضع الحالي.
+> **تنبيه 2026-12-23:** هذه خارطة تاريخية تعود لمرحلة سابقة (709 أسئلة / 32 قسمًا وقت كتابتها). الوضع الحالي موثّق في `docs/project-audit-2026-12-23.md`: **8 مقررات · 117 قسمًا · 1,493 سؤالًا · 267 اختبار JavaScript · 21 اختبار Python**. لا تُستخدم أعداد هذا الملف كمرجع للوضع الحالي.
 
 
 المستودع: [Medo-king-01/question-bank-site](https://github.com/Medo-king-01/question-bank-site)
@@ -370,7 +370,7 @@ LocalStorage + JSON     حفظ بيانات الطالب واستعادتها
 | المفضلة (Bookmarks) | ⛔ مستبعدة — بقرار المالك (2026-11-10) |
 | البحث (Search) | ✅ مكتمل — داخل المقرر فقط، 117 اختبارًا |
 
-**تقرير المرحلة الثانية:** [`question-bank-site/docs/phase-2-report.md`](question-bank-site/docs/phase-2-report.md)
-**تقرير المرحلة الثالثة (المراجعة الذكية):** [`question-bank-site/docs/phase-3-report.md`](question-bank-site/docs/phase-3-report.md)
+**تقرير المرحلة الثانية:** [`question-bank-site/docs/phase-2-report.md`](docs/phase-2-report.md)
+**تقرير المرحلة الثالثة (المراجعة الذكية):** [`question-bank-site/docs/phase-3-report.md`](docs/phase-3-report.md)
 
-**تقرير المرحلة كاملًا بالأدلة:** [`question-bank-site/docs/phase-1-report.md`](question-bank-site/docs/phase-1-report.md)
+**تقرير المرحلة كاملًا بالأدلة:** [`question-bank-site/docs/phase-1-report.md`](docs/phase-1-report.md)

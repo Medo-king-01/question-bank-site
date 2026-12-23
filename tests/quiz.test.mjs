@@ -60,6 +60,22 @@ group('STUDY MODE · instant feedback', () => {
     eq(answered, 0, 'answer changed after being locked');
   });
 
+  it('refreshes only the answered card in study mode (F13)', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    const selfBefore = document.getElementById('q0');
+    const otherBefore = document.getElementById('q1');
+    assert(selfBefore && otherBefore, 'expected at least two question cards');
+    clickOption(document, 0, 0);
+    assert(document.getElementById('q1') === otherBefore,
+      'an unrelated card was rebuilt — study mode should refresh one card only');
+    assert(document.getElementById('q0') !== selfBefore,
+      'the answered card itself was not refreshed');
+    assert(document.getElementById('q0').textContent.includes('إجابة'),
+      'feedback missing after the partial refresh');
+  });
+
   it('increments the wrong counter in the top bar', () => {
     const { document, window } = boot();
     openCourseReady(document, window);
