@@ -104,6 +104,7 @@ function discardCourseSession(courseId){
 /* ---------- render ---------- */
 function render(){
   closeLightbox(false);
+  closeFinishConfirm(false);
   const inPracticalReader = state.view === 'presentation';
   if (!inPracticalReader && document.body.classList.contains('practical-reader-mode')
       && document.fullscreenElement && document.exitFullscreen){
@@ -338,7 +339,8 @@ function renderCourse(){
       </section>`;
     return;
   }
-  const savedSess = courseSession(c.id);
+  const rawSavedSess = courseSession(c.id);
+  const savedSess = rawSavedSess && !sessionIsPerfectResult(rawSavedSess) ? rawSavedSess : null;
   const savedStats = savedSess ? sessionStats(savedSess) : null;
   const resumeBanner = savedSess ? `
     <div class="course-resume">

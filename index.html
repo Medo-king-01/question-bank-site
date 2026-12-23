@@ -2569,7 +2569,7 @@ function saveSession(){
     return;
   }
   store.set(SKEY, s);   // legacy mirror: most recently saved session
-  putCourseSession(s);
+  scheduleCourseSessionsWrite(s);
 }
 function loadSession(){ return store.get(SKEY, null) }
 
@@ -2581,7 +2581,10 @@ function loadCourseSessions(){
   const raw = store.get(COURSE_SESSIONS_KEY, null);
   const out = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? Object.assign({}, raw) : {};
   const legacy = loadSession();
-  if (legacy && typeof legacy.courseId === 'string' && !out[legacy.courseId]) out[legacy.courseId] = legacy;
+  if (legacy && typeof legacy.courseId === 'string'){
+    const current = out[legacy.courseId];
+    if (!current || (legacy.savedAt || 0) >= (current.savedAt || 0)) out[legacy.courseId] = legacy;
+  }
   return out;
 }
 function writeCourseSessions(map){
@@ -2596,8 +2599,27 @@ function putCourseSession(s){
   map[s.courseId] = s;
   writeCourseSessions(map);
 }
+/* The map can hold several full quizzes; writing it on every answer would
+   re-stringify all of them per tap. Coalesce writes (250ms) — the legacy
+   key above is always current, and loadCourseSessions prefers the newer
+   of the two by savedAt, so a tab close in the gap loses nothing. */
+let courseSessionsTimer = null;
+let pendingCourseSessions = {};
+function scheduleCourseSessionsWrite(s){
+  pendingCourseSessions[s.courseId] = s;
+  if (courseSessionsTimer !== null) return;
+  courseSessionsTimer = setTimeout(flushCourseSessionsWrite, 250);
+}
+function flushCourseSessionsWrite(){
+  if (courseSessionsTimer !== null){ clearTimeout(courseSessionsTimer); courseSessionsTimer = null; }
+  const pending = pendingCourseSessions;
+  pendingCourseSessions = {};
+  Object.values(pending).forEach(putCourseSession);
+}
+window.addEventListener('pagehide', flushCourseSessionsWrite);
 function removeCourseSession(courseId){
   if (typeof courseId !== 'string') return;
+  delete pendingCourseSessions[courseId];
   const map = loadCourseSessions();
   delete map[courseId];
   writeCourseSessions(map);
@@ -2882,6 +2904,7 @@ function discardCourseSession(courseId){
 /* ---------- render ---------- */
 function render(){
   closeLightbox(false);
+  closeFinishConfirm(false);
   const inPracticalReader = state.view === 'presentation';
   if (!inPracticalReader && document.body.classList.contains('practical-reader-mode')
       && document.fullscreenElement && document.exitFullscreen){
@@ -3116,7 +3139,8 @@ function renderCourse(){
       </section>`;
     return;
   }
-  const savedSess = courseSession(c.id);
+  const rawSavedSess = courseSession(c.id);
+  const savedSess = rawSavedSess && !sessionIsPerfectResult(rawSavedSess) ? rawSavedSess : null;
   const savedStats = savedSess ? sessionStats(savedSess) : null;
   const resumeBanner = savedSess ? `
     <div class="course-resume">
@@ -4959,12 +4983,12 @@ function renderQuiz(){
 
 /* Confirm finish when unanswered remain. */
 let finishReturnFocus = null;
-function closeFinishConfirm(){
+function closeFinishConfirm(restoreFocus = true){
   const box = document.querySelector('.finish-confirm');
   if (!box) return;
   box.remove();
   document.body.classList.remove('confirm-open');
-  if (finishReturnFocus) focusWithoutScroll(finishReturnFocus);
+  if (restoreFocus && finishReturnFocus) focusWithoutScroll(finishReturnFocus);
   finishReturnFocus = null;
 }
 function requestFinish(){
@@ -5165,11 +5189,11 @@ window.addEventListener('scroll', () => {
 }, {passive: true});
 document.addEventListener('pointerdown', (e) => {
   const t = e.target;
-  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q'))) clearStudyAutoAdvance();
+  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q') || t.closest('.qbar'))) clearStudyAutoAdvance();
 }, {passive: true});
 document.addEventListener('focusin', (e) => {
   const t = e.target;
-  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q'))) clearStudyAutoAdvance();
+  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q') || t.closest('.qbar'))) clearStudyAutoAdvance();
 }, {passive: true});
 document.addEventListener('wheel', () => clearStudyAutoAdvance(), {passive: true});
 document.addEventListener('touchmove', () => clearStudyAutoAdvance(), {passive: true});
@@ -5285,7 +5309,7 @@ function shortcutDigit(key){
 
 document.addEventListener('keydown', e => {
   /* An open image dialog owns the keyboard (including Escape and Tab). */
-  if (document.querySelector('.lightbox')) return;
+  if (document.querySelector('.lightbox') || document.querySelector('.finish-confirm')) return;
   if (state.view !== 'quiz') return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (isTypingTarget(e.target)) return;

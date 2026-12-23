@@ -19,7 +19,7 @@ function shortcutDigit(key){
 
 document.addEventListener('keydown', e => {
   /* An open image dialog owns the keyboard (including Escape and Tab). */
-  if (document.querySelector('.lightbox')) return;
+  if (document.querySelector('.lightbox') || document.querySelector('.finish-confirm')) return;
   if (state.view !== 'quiz') return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (isTypingTarget(e.target)) return;

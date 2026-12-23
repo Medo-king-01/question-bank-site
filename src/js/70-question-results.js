@@ -284,12 +284,12 @@ function renderQuiz(){
 
 /* Confirm finish when unanswered remain. */
 let finishReturnFocus = null;
-function closeFinishConfirm(){
+function closeFinishConfirm(restoreFocus = true){
   const box = document.querySelector('.finish-confirm');
   if (!box) return;
   box.remove();
   document.body.classList.remove('confirm-open');
-  if (finishReturnFocus) focusWithoutScroll(finishReturnFocus);
+  if (restoreFocus && finishReturnFocus) focusWithoutScroll(finishReturnFocus);
   finishReturnFocus = null;
 }
 function requestFinish(){
@@ -490,11 +490,11 @@ window.addEventListener('scroll', () => {
 }, {passive: true});
 document.addEventListener('pointerdown', (e) => {
   const t = e.target;
-  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q'))) clearStudyAutoAdvance();
+  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q') || t.closest('.qbar'))) clearStudyAutoAdvance();
 }, {passive: true});
 document.addEventListener('focusin', (e) => {
   const t = e.target;
-  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q'))) clearStudyAutoAdvance();
+  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q') || t.closest('.qbar'))) clearStudyAutoAdvance();
 }, {passive: true});
 document.addEventListener('wheel', () => clearStudyAutoAdvance(), {passive: true});
 document.addEventListener('touchmove', () => clearStudyAutoAdvance(), {passive: true});

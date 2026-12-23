@@ -19,7 +19,7 @@ function saveSession(){
     return;
   }
   store.set(SKEY, s);   // legacy mirror: most recently saved session
-  putCourseSession(s);
+  scheduleCourseSessionsWrite(s);
 }
 function loadSession(){ return store.get(SKEY, null) }
 
@@ -31,7 +31,10 @@ function loadCourseSessions(){
   const raw = store.get(COURSE_SESSIONS_KEY, null);
   const out = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? Object.assign({}, raw) : {};
   const legacy = loadSession();
-  if (legacy && typeof legacy.courseId === 'string' && !out[legacy.courseId]) out[legacy.courseId] = legacy;
+  if (legacy && typeof legacy.courseId === 'string'){
+    const current = out[legacy.courseId];
+    if (!current || (legacy.savedAt || 0) >= (current.savedAt || 0)) out[legacy.courseId] = legacy;
+  }
   return out;
 }
 function writeCourseSessions(map){
@@ -46,8 +49,27 @@ function putCourseSession(s){
   map[s.courseId] = s;
   writeCourseSessions(map);
 }
+/* The map can hold several full quizzes; writing it on every answer would
+   re-stringify all of them per tap. Coalesce writes (250ms) — the legacy
+   key above is always current, and loadCourseSessions prefers the newer
+   of the two by savedAt, so a tab close in the gap loses nothing. */
+let courseSessionsTimer = null;
+let pendingCourseSessions = {};
+function scheduleCourseSessionsWrite(s){
+  pendingCourseSessions[s.courseId] = s;
+  if (courseSessionsTimer !== null) return;
+  courseSessionsTimer = setTimeout(flushCourseSessionsWrite, 250);
+}
+function flushCourseSessionsWrite(){
+  if (courseSessionsTimer !== null){ clearTimeout(courseSessionsTimer); courseSessionsTimer = null; }
+  const pending = pendingCourseSessions;
+  pendingCourseSessions = {};
+  Object.values(pending).forEach(putCourseSession);
+}
+window.addEventListener('pagehide', flushCourseSessionsWrite);
 function removeCourseSession(courseId){
   if (typeof courseId !== 'string') return;
+  delete pendingCourseSessions[courseId];
   const map = loadCourseSessions();
   delete map[courseId];
   writeCourseSessions(map);

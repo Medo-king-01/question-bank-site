@@ -208,6 +208,28 @@ group('STUDY MODE · instant feedback', () => {
     eq(ev(window, 'state.view'), 'result', 'did not finish directly');
   });
 
+  it('exam timer expiry closes the finish dialog instead of leaving it orphaned', () => {
+    const { document, window } = boot({ seed: { 'qb.examSettings': { count: 'all', timerEnabled: true, timerMinutes: 30 } } });
+    openCourseReady(document, window);
+    setMode(document, 'exam');
+    startQuizByClick(document);
+    document.querySelector('#finishBtn').click();
+    assert(document.querySelector('.finish-confirm'), 'dialog did not open');
+    ev(window, 'state.deadline = Date.now() - 1000; startExamTimer();');
+    eq(ev(window, 'state.view'), 'result', 'timer expiry did not finish');
+    eq(document.querySelector('.finish-confirm'), null, 'dialog orphaned over the result');
+  });
+
+  it('keyboard answers are ignored while the finish dialog is open', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    document.querySelector('#finishBtn').click();
+    assert(document.querySelector('.finish-confirm'), 'dialog did not open');
+    document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true }));
+    eq(ev(window, 'state.answers[0]'), undefined, 'digit answered behind the dialog');
+  });
+
   it('honours turning the auto-advance off in setup', async () => {
     const { document, window } = boot();
     openCourseReady(document, window);
@@ -443,6 +465,7 @@ group('SESSION · persistence and resume', () => {
     ev(first.window, "openCourse('acct')");   // leave db mid-quiz: its session must survive
     startQuizByClick(first.document);
     clickOption(first.document, 0, 1);
+    first.window.dispatchEvent(new first.window.Event('pagehide'));   // simulate tab close: flushes pending map writes
     const second = boot({ storage: Object.fromEntries(first.storage.entries()) });
     const btns = [...second.document.querySelectorAll('[data-resume-course]')];
     eq(btns.length, 2, 'expected one resume entry per course');
@@ -502,6 +525,46 @@ group('SESSION · persistence and resume', () => {
     eq(ev(window, 'state.view'), 'result', 'perfect run did not finish');
     ev(window, 'goHome()');
     eq(document.querySelector('[data-resume-course="db"]'), null, 'perfect finish still offers resume');
+  });
+
+  it('writes the per-course session map shortly after answering (debounced)', async () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    clickOption(document, 0, 1);
+    await new Promise(resolve => setTimeout(resolve, 400));
+    const map = JSON.parse(window.localStorage.getItem('qb.sessions.v1') || '{}');
+    assert(map.db, 'per-course session map not written');
+    eq(map.db.answers['0'], 1, 'map entry does not carry the answer');
+  });
+
+  it('a newer legacy session wins over an older per-course entry', () => {
+    const first = boot();
+    openCourseReady(first.document, first.window);
+    startQuizByClick(first.document);
+    const q0 = ev(first.window, 'state.quiz[0]');
+    const firstPick = (q0.ans + 1) % q0.opts.length;
+    const secondPick = (firstPick + 1) % q0.opts.length;
+    clickOption(first.document, 0, firstPick);
+    // Re-answer inside the map-write debounce window: qb.session is newer.
+    first.document.querySelector('[data-reset="0"]').click();
+    clickOption(first.document, 0, secondPick);
+    const second = boot({ storage: Object.fromEntries(first.storage.entries()) });
+    second.document.querySelector('[data-resume-course="db"]').click();
+    eq(ev(second.window, 'state.answers[0]'), secondPick,
+      'stale per-course entry shadowed the newer legacy session');
+  });
+
+  it('shows no course resume banner for a legacy perfect-result session', () => {
+    const first = boot();
+    openCourseReady(first.document, first.window);
+    startQuizByClick(first.document);
+    const sess = JSON.parse(first.window.localStorage.getItem(SKEY));
+    sess.view = 'result';
+    sess.quiz.forEach((q, i) => { sess.answers[i] = q.ans; });
+    const { document, window } = boot({ storage: { [SKEY]: JSON.stringify(sess) } });
+    ev(window, "openCourse('db')");
+    eq(document.querySelector('#courseResumeBtn'), null, 'banner shown for a perfect result');
   });
 
   it('ignores a corrupted session instead of crashing', () => {
