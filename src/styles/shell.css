@@ -1,0 +1,73 @@
+/* Source styles: shell */
+/* ---------- maker / contact footer ---------- */
+/* Full-width site footer — the conventional bar pattern, tinted with 5% of
+   the brand accent over the card colour so it stays inside the site palette
+   in both themes. The inner column matches the .wrap content width. */
+.foot{
+  margin-top:52px;padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);
+  background:color-mix(in srgb,var(--accent) 5%,var(--card));
+  text-align:center
+}
+.footer-card{max-width:1160px;margin:0 auto;padding:30px 22px 2px}
+.footer-main{display:flex;flex-direction:column;align-items:center;gap:16px}
+.footer-identity{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.footer-label{font-size:12px;font-weight:800;color:var(--ink-soft)}
+.mk-name{font-size:22px;font-weight:950;letter-spacing:.2px;line-height:1.25;color:var(--ink)}
+.wa-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  min-height:56px;padding:12px 22px;border:1px solid #176B3B;
+  border-radius:16px;background:#267743;color:#FFFFFF;
+  text-decoration:none;font-weight:850;font-size:13px;white-space:nowrap;direction:rtl;
+  box-shadow:0 5px 14px rgba(26,23,22,.08);transition:transform .16s,box-shadow .16s,background .16s
+}
+.wa-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(38,119,67,.35);background:#176B3B}
+.wa-btn:focus-visible,.social-link:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.support-notice{
+  position:fixed;z-index:80;inset-inline-start:16px;top:calc(var(--topH, 0px) + 12px);
+  width:min(420px,calc(100vw - 32px));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 12px;
+  padding:16px 18px;background:var(--card);color:var(--ink);border:1px solid var(--line);
+  border-inline-start:4px solid var(--accent);border-radius:18px;box-shadow:var(--shadow);
+  animation:support-notice-in .2s ease-out both
+}
+.support-notice[hidden]{display:none}
+.support-notice-message{grid-column:1/-1;margin:0;font-size:14px;font-weight:750;line-height:1.75}
+.support-notice-link{
+  display:inline-flex;justify-content:center;align-items:center;min-height:40px;padding:8px 13px;
+  border-radius:11px;background:var(--accent-fill);color:var(--ink-on-accent);font-size:13px;font-weight:850;
+  text-decoration:none;text-align:center
+}
+.support-notice-link:hover{filter:brightness(1.06)}
+.support-notice-close{
+  min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;
+  background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer
+}
+.support-notice-link:focus-visible,.support-notice-close:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@keyframes support-notice-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.wa-btn svg{width:27px;height:27px;flex:0 0 auto}
+.wa-btn .num{font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.footer-social{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:20px}
+.social-links{display:flex;align-items:center;gap:9px}
+.social-link{
+  display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);
+  border-radius:14px;background:var(--bg2);color:var(--ink);transition:transform .16s,border-color .16s,background .16s,color .16s
+}
+.social-link svg{width:20px;height:20px;fill:currentColor;transition:transform .18s ease}
+.social-link:hover{transform:translateY(-3px);background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
+.social-link:hover svg{transform:scale(1.1)}
+/* Brand fills on hover — the standard social-icon treatment. */
+.social-link.youtube:hover{background:#FF0000;border-color:#FF0000;color:#FFFFFF}
+.social-link.instagram:hover{background:#E1306C;border-color:#E1306C;color:#FFFFFF}
+.social-link.facebook:hover{background:#1877F2;border-color:#1877F2;color:#FFFFFF}
+
+.top-specialty{display:flex;align-items:center;flex:0 0 auto}
+.top-specialty[hidden]{display:none!important}
+.top-specialty select{
+  width:178px;height:40px;padding:0 11px;border:1px solid var(--line);
+  border-radius:12px;background:var(--card);color:var(--ink);font:inherit;
+  font-size:13px;font-weight:750;cursor:pointer
+}
+.top-specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.empty{text-align:center;color:var(--ink-soft);padding:60px 20px}
+specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.empty{text-align:center;color:var(--ink-soft);padding:60px 20px}

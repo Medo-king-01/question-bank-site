@@ -5,9 +5,9 @@ __pycache__/
 .venv/
 venv/
 
-# ---- Source PDFs (not committed: copyright) ----
+# ---- Source PDFs (not committed: copyright; kept locally in sources/) ----
+sources/*.pdf
 pdfs/
-question-bank-site/pdfs/
 
 # ---- Local presentation hand-off (canonical import lives in src/practical/) ----
 /Kodo-Medo-Educational-Presentations/

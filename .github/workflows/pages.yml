@@ -18,21 +18,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Assemble site (files are inside the question-bank-site/ folder)
+      # F3: always rebuild from source. The committed index.html/sw.js stay as
+      # a fallback for opening the site via file://, but what Pages ships must
+      # never depend on a contributor remembering to rebuild before committing.
+      - name: Build the standalone website from source
+        run: python3 scripts/build_site.py
+      # F8: ship an allowlist of runtime files only. Copying all of src/ used
+      # to publish data.json (already embedded), the JS/CSS sources, raw PNG
+      # originals and the 2.5MB icon source — none of which the app fetches.
+      - name: Assemble allowlisted site
         run: |
-          mkdir -p _site
-          cp question-bank-site/index.html _site/index.html
-          cp -R question-bank-site/src _site/src
+          mkdir -p _site/src/pwa _site/src/mascot _site/src/practical/assets
+          cp index.html _site/index.html
           # PWA: the manifest and the service worker must be served from the
           # site root (a worker only controls URLs under its own directory).
-          cp question-bank-site/manifest.json _site/manifest.json
-          cp question-bank-site/sw.js _site/sw.js
+          cp manifest.json _site/manifest.json
+          cp sw.js _site/sw.js
+          cp src/pwa/icon-192-v2.png src/pwa/icon-512-v2.png src/pwa/apple-touch-icon-v2.png src/pwa/favicon-32-v2.png src/pwa/og-image.png _site/src/pwa/
+          cp src/mascot/*.webp _site/src/mascot/
+          cp src/practical/db.deck.js src/practical/prog.deck.js _site/src/practical/
+          cp src/practical/assets/*.webp _site/src/practical/assets/
           touch _site/.nojekyll
           # Fail loudly rather than shipping a PWA that 404s in the browser.
-          for f in index.html manifest.json sw.js src/pwa/icon-192-v2.png src/pwa/icon-512-v2.png; do
-            test -f "_site/$f" || { echo "missing PWA file: $f"; exit 1; }
+          for f in index.html manifest.json sw.js src/pwa/icon-192-v2.png src/pwa/icon-512-v2.png src/pwa/og-image.png src/mascot/home-guide.webp src/practical/db.deck.js src/practical/prog.deck.js; do
+            test -f "_site/$f" || { echo "missing runtime file: $f"; exit 1; }
           done
-          ls -la _site
+          # Guard the allowlist: source-only payloads must never sneak back in.
+          for f in src/data.json src/js src/styles src/app_template.html src/pwa/icon-source.png; do
+            test ! -e "_site/$f" || { echo "source-only file leaked into _site: $f"; exit 1; }
+          done
+          find _site -type f | sort
+          du -sh _site
       - uses: actions/upload-pages-artifact@v5.0.1
         with:
           name: github-pages

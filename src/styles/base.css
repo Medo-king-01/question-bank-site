@@ -1,0 +1,84 @@
+/* Source styles: base */
+@font-face{
+  font-family:"Cairo";font-style:normal;font-weight:200 1000;font-display:swap;
+  src:url("__CAIRO_ARABIC_FONT__") format("woff2");
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face{
+  font-family:"Cairo";font-style:normal;font-weight:200 1000;font-display:swap;
+  src:url("__CAIRO_LATIN_FONT__") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{
+  position:relative;isolation:isolate;touch-action:manipulation;
+  font-family:"Cairo",Tahoma,sans-serif;
+  background-color:var(--bg);
+  color:var(--ink); min-height:100vh; min-height:100dvh;
+  -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+  overflow-x:hidden;
+}
+/* Brand paper/charcoal background: subtle 28px grid, vignette, and fine grain. */
+body::before,body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1
+}
+body::before{
+  background-image:
+    linear-gradient(to right,var(--grid-line) 1px,transparent 1px),
+    linear-gradient(to bottom,var(--grid-line) 1px,transparent 1px);
+  background-size:var(--grid-size) var(--grid-size);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 35%,transparent 80%);
+  mask-image:radial-gradient(ellipse at center,#000 35%,transparent 80%);
+}
+body::after{
+  background-image:var(--paper-noise),radial-gradient(rgba(26,23,22,.55) .55px,transparent .9px);
+  background-size:160px 160px,7px 7px;
+  opacity:.06;mix-blend-mode:multiply
+}
+[data-theme="dark"] body::after{
+  background-image:var(--paper-noise);background-size:160px 160px;
+  opacity:.05;mix-blend-mode:screen
+}
+@keyframes brand-grid-scroll{
+  from{background-position:0 0,0 0}
+  to{background-position:var(--grid-size) var(--grid-size),var(--grid-size) var(--grid-size)}
+}
+/* The drifting grid is decoration only: animate it solely for visitors who
+   have not asked for reduced motion, so low-end devices never repaint a
+   full-viewport layer non-stop (battery + scroll jank). The static grid
+   above stays for everyone else. */
+@media (prefers-reduced-motion: no-preference){
+  body::before{animation:brand-grid-scroll 3.2s linear infinite}
+}
+button{font-family:inherit;touch-action:manipulation}
+:where(button,a,input,select,textarea):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
+.skip-link{position:fixed;top:8px;inset-inline-start:12px;z-index:120;padding:10px 16px;border-radius:10px;
+  background:var(--ink);color:var(--bg);font-weight:800;transform:translateY(-160%);transition:transform .15s}
+.skip-link:focus{transform:translateY(0)}
+#app:focus,:where(h1,h2)[tabindex="-1"]:focus{outline:none}
+
+/* ---------- top bar ---------- */
+.top{
+  position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+  padding-top:env(safe-area-inset-top);
+  background:color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom:1px solid var(--line);
+}
+.top .inner{display:flex;align-items:center;gap:12px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.2px}
+.brand-logo{
+  display:block;flex:none;width:44px;height:44px;border-radius:12px;object-fit:cover;
+  box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 24%,transparent)
+}
+.spacer{flex:1}
+.icon-btn{
+  border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;
+  height:38px;min-width:38px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;
+  cursor:pointer;font-size:14px;font-weight:600;transition:.15s;box-shadow:var(--shadow-sm)
+}
+.icon-btn:hover{transform:translateY(-1px)}
+.icon-btn.ghost{background:transparent;box-shadow:none}
