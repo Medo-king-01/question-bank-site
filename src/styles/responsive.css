@@ -148,8 +148,8 @@
   .rev-item{padding:12px}
   .rev-q{font-size:14px}
   .rev-line{font-size:13px}
-  .foot{padding:24px 0 calc(28px + env(safe-area-inset-bottom))}
-  .footer-card{padding:20px 17px;border-radius:20px}
+  .foot{margin-top:40px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  .footer-card{padding:24px 16px 2px}
   .footer-main{align-items:stretch;flex-direction:column;gap:14px;padding-bottom:16px}
   .footer-identity{align-items:center;text-align:center}
   .mk-name{font-size:20px}

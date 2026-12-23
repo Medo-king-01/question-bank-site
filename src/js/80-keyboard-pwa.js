@@ -259,4 +259,25 @@ window.addEventListener('pageshow', syncSupportNudge);
   });
 })();
 
+/* Footer entrance: fade the footer content up once it nears the viewport.
+   The pending state is armed synchronously at load; without
+   IntersectionObserver, or when the visitor prefers reduced motion, the
+   footer simply stays visible. */
+(function initFooterReveal(){
+  const foot = document.querySelector('.foot');
+  if(!foot) return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if(!('IntersectionObserver' in window)) return;
+  foot.classList.add('foot-pending');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if(!entry.isIntersecting) return;
+      foot.classList.remove('foot-pending');
+      foot.classList.add('foot-in');
+      io.disconnect();
+    });
+  }, { threshold: .12 });
+  io.observe(foot);
+})();
+
 render();

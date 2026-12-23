@@ -96,7 +96,7 @@
 .hm-specialty-picker{box-shadow:var(--shadow);animation:polish-enter .58s var(--ease-out) both}
 
 /* Study/analytics panels get the same calm depth and generous focus treatment. */
-.setup,.result,.an-panel,.pr-help,.footer-card{
+.setup,.result,.an-panel,.pr-help{
   border-color:color-mix(in srgb,var(--line) 76%,transparent);
   box-shadow:var(--shadow-sm)
 }
@@ -125,8 +125,11 @@
 .q,.an-panel,.pr-help,.result{border-radius:22px}
 .an-card{transition:transform .22s var(--ease-out),border-color .2s ease,box-shadow .22s ease}
 .an-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
-.footer-card{transition:transform .25s var(--ease-out),box-shadow .25s ease}
-.footer-card:hover{box-shadow:var(--shadow)}
+/* Footer entrance: the content rises gently into place, once, as the footer
+   first approaches the viewport (armed by initFooterReveal in 80-keyboard-pwa.js). */
+.foot .footer-card,.foot .foot-note{transition:opacity .55s ease,transform .55s var(--ease-out)}
+.foot-pending .footer-card,.foot-pending .foot-note{opacity:0;transform:translateY(16px)}
+.foot-in .foot-note{transition-delay:.14s}
 .social-link{transition:transform .22s var(--ease-out),border-color .2s ease,background .2s ease,color .2s ease}
 
 @keyframes polish-enter{
@@ -151,6 +154,7 @@
   .hm-welcome:after{animation:none!important}
   .primary:after{display:none}
   .brand:hover .brand-logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
+  .foot .footer-card,.foot .foot-note{opacity:1!important;transform:none!important;transition:none!important}
 }
 
 /* ---------- UX polish (2026-12-23) ---------- */

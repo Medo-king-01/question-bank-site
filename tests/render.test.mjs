@@ -64,3 +64,23 @@ group('RENDER · welcome panel', () => {
     assert(css.includes('.quiz-jump'), 'print rules must hide floating quiz buttons');
   });
 });
+
+group('RENDER · site footer', () => {
+  it('is a plain full-width bar in the site palette with no image and a gentle reveal', () => {
+    const shell = read('src/styles/shell.css');
+    const polish = read('src/styles/polish.css');
+    const template = read('src/app_template.html');
+    const footStart = template.indexOf('<footer class="foot">');
+    const footHtml = template.slice(footStart, template.indexOf('</footer>', footStart));
+    assert(footStart > -1, 'site footer markup is missing');
+    assert(!footHtml.includes('<img'), 'the footer must stay text-and-icons only (no mascot image)');
+    includes(shell, 'border-top:1px solid var(--line)', 'footer bar needs the standard top rule');
+    includes(shell, 'color-mix(in srgb,var(--accent) 5%,var(--card))', 'footer tint must come from the site palette');
+    includes(shell, '.footer-card{max-width:1160px', 'footer column should match the .wrap content width');
+    includes(shell, '.social-link.youtube:hover', 'YouTube brand hover fill missing');
+    includes(shell, '.social-link.instagram:hover', 'Instagram brand hover fill missing');
+    includes(shell, '.social-link.facebook:hover', 'Facebook brand hover fill missing');
+    includes(polish, '.foot-pending .footer-card', 'footer reveal pending state missing');
+    assert(!polish.includes('.footer-card:hover'), 'the transparent footer column must not float a card shadow');
+  });
+});
