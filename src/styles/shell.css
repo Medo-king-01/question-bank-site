@@ -10,8 +10,8 @@
   text-align:center
 }
 .footer-card{max-width:1160px;margin:0 auto;padding:30px 22px 2px}
-.footer-main{display:flex;align-items:center;justify-content:space-between;gap:22px;padding-bottom:20px;border-bottom:1px solid var(--line-soft)}
-.footer-identity{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.footer-main{display:flex;flex-direction:column;align-items:center;gap:16px}
+.footer-identity{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .footer-label{font-size:12px;font-weight:800;color:var(--ink-soft)}
 .mk-name{font-size:22px;font-weight:950;letter-spacing:.2px;line-height:1.25;color:var(--ink)}
 .wa-btn{
@@ -47,7 +47,7 @@
 @keyframes support-notice-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .wa-btn svg{width:19px;height:19px;flex:0 0 auto}
 .wa-btn .num{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
-.footer-social{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px}
+.footer-social{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:20px}
 .social-links{display:flex;align-items:center;gap:9px}
 .social-link{
   display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);
@@ -60,7 +60,7 @@
 .social-link.youtube:hover{background:#FF0000;border-color:#FF0000;color:#FFFFFF}
 .social-link.instagram:hover{background:#E1306C;border-color:#E1306C;color:#FFFFFF}
 .social-link.facebook:hover{background:#1877F2;border-color:#1877F2;color:#FFFFFF}
-.foot-note{color:var(--ink-soft);font-size:12.5px;line-height:1.8;margin:14px 0 0}
+.foot-note{color:var(--ink-soft);font-size:12.5px;line-height:1.8;margin:18px 0 0}
 
 .top-specialty{display:flex;align-items:center;flex:0 0 auto}
 .top-specialty[hidden]{display:none!important}

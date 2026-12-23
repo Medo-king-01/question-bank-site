@@ -77,6 +77,7 @@ group('RENDER · site footer', () => {
     includes(shell, 'border-top:1px solid var(--line)', 'footer bar needs the standard top rule');
     includes(shell, 'color-mix(in srgb,var(--accent) 5%,var(--card))', 'footer tint must come from the site palette');
     includes(shell, '.footer-card{max-width:1160px', 'footer column should match the .wrap content width');
+    includes(shell, '.footer-main{display:flex;flex-direction:column;align-items:center', 'footer content should stack in a centered column');
     includes(shell, '.social-link.youtube:hover', 'YouTube brand hover fill missing');
     includes(shell, '.social-link.instagram:hover', 'Instagram brand hover fill missing');
     includes(shell, '.social-link.facebook:hover', 'Facebook brand hover fill missing');
