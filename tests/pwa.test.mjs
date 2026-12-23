@@ -226,7 +226,7 @@ group('PWA·wiring', () => {
   test('browser and header icons use the supplied artwork and are available offline', () => {
     assert(/<link rel="icon" type="image\/png" sizes="32x32" href="src\/pwa\/favicon-32-v2\.png">/.test(html), 'new PNG favicon missing');
     assert(!/<link rel="icon" href="data:image\/svg\+xml/.test(html), 'retired inline favicon still overrides the supplied icon');
-    assert(html.includes('<img class="brand-logo" src="src/pwa/icon-512-v2.png" width="44" height="44" alt="">'), 'header branding does not display the supplied app artwork');
+    assert(html.includes('<img class="brand-logo" src="src/pwa/icon-192-v2.png" width="44" height="44" alt="" decoding="async">'), 'header branding does not display the supplied app artwork');
     assert(!html.includes('id="logoIc"'), 'obsolete generated header mark is still present');
     assert(existsSync(join(SITE, 'src/pwa/favicon-32-v2.png')), 'PNG favicon missing');
     assert(listEntries('OPTIONAL').includes('./src/pwa/favicon-32-v2.png'), 'PNG favicon is not precached');

@@ -117,7 +117,7 @@ group('DATA · question bank', () => {
       const image = document.querySelector('.qfig img');
       assert(image, `figure ${key} is missing from question ${id}`);
       eq(image.dataset.zoom, key, `question ${id} has the wrong figure`);
-      assert(image.getAttribute('src').startsWith('data:image/png;base64,'), 'flowchart was not embedded for offline use');
+      assert(/^data:image\/(png|webp);base64,/.test(image.getAttribute('src')), 'flowchart was not embedded for offline use');
     }
   });
 
@@ -136,7 +136,7 @@ group('DATA · question bank', () => {
     const image = document.querySelector('.qfig img');
     assert(image, 'the referenced figure is missing from the question');
     eq(image.dataset.zoom, 'db1', 'wrong figure linked to the question');
-    assert(image.getAttribute('src').startsWith('data:image/png;base64,'), 'figure was not embedded for offline use');
+    assert(/^data:image\/(png|webp);base64,/.test(image.getAttribute('src')), 'figure was not embedded for offline use');
   });
 
   it('every question id is present and globally unique', () => {

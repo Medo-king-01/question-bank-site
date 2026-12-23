@@ -287,14 +287,26 @@ def load_practical_decks(course_ids: set[str]) -> tuple[list[dict[str, Any]], li
 def build_figures() -> dict[str, str]:
     figures = {}
     for key in FIGURE_KEYS:
-        path = SRC / "figures" / f"fig{key}_s.png"
+        png = SRC / "figures" / f"fig{key}_s.png"
+        webp = SRC / "figures" / f"fig{key}_s.webp"
         try:
-            payload = path.read_bytes()
+            payload = png.read_bytes()
         except OSError as exc:
-            raise BuildError(f"required question figure missing or unreadable: {path.relative_to(ROOT)} ({exc})") from exc
+            raise BuildError(f"required question figure missing or unreadable: {png.relative_to(ROOT)} ({exc})") from exc
         if not payload.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise BuildError(f"expected a PNG image: {path.relative_to(ROOT)}")
-        figures[key] = "data:image/png;base64," + base64.b64encode(payload).decode("ascii")
+            raise BuildError(f"expected a PNG image: {png.relative_to(ROOT)}")
+        mime = "image/png"
+        # A committed WebP sibling (converted offline at the same pixels) is
+        # embedded instead when smaller: figures ship inside the single-file
+        # shell, so their bytes are first-load bytes on every device.
+        try:
+            webp_payload = webp.read_bytes()
+        except OSError:
+            webp_payload = None
+        if webp_payload and len(webp_payload) < len(payload) \
+                and webp_payload[:4] == b"RIFF" and webp_payload[8:12] == b"WEBP":
+            payload, mime = webp_payload, "image/webp"
+        figures[key] = f"data:{mime};base64," + base64.b64encode(payload).decode("ascii")
     return figures
 
 

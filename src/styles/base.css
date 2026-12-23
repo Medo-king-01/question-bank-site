@@ -31,7 +31,6 @@ body::before{
   background-size:var(--grid-size) var(--grid-size);
   -webkit-mask-image:radial-gradient(ellipse at center,#000 35%,transparent 80%);
   mask-image:radial-gradient(ellipse at center,#000 35%,transparent 80%);
-  animation:brand-grid-scroll 3.2s linear infinite
 }
 body::after{
   background-image:var(--paper-noise),radial-gradient(rgba(26,23,22,.55) .55px,transparent .9px);
@@ -45,6 +44,13 @@ body::after{
 @keyframes brand-grid-scroll{
   from{background-position:0 0,0 0}
   to{background-position:var(--grid-size) var(--grid-size),var(--grid-size) var(--grid-size)}
+}
+/* The drifting grid is decoration only: animate it solely for visitors who
+   have not asked for reduced motion, so low-end devices never repaint a
+   full-viewport layer non-stop (battery + scroll jank). The static grid
+   above stays for everyone else. */
+@media (prefers-reduced-motion: no-preference){
+  body::before{animation:brand-grid-scroll 3.2s linear infinite}
 }
 button{font-family:inherit;touch-action:manipulation}
 :where(button,a,input,select,textarea):focus-visible{outline:3px solid var(--focus);outline-offset:3px}

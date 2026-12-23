@@ -158,6 +158,9 @@
   .footer-social{gap:11px;padding-top:18px}
   .social-links{gap:12px}
   .empty{padding:40px 14px}
+  /* Backdrop blur over scrolling content is a classic low-end jank source;
+     the bars are already ~opaque, so phones skip the blur entirely. */
+  .top,.qbar,.study-nav{backdrop-filter:none}
 }
 
 @media(max-width:380px){
