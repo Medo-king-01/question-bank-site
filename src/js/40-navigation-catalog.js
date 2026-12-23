@@ -54,12 +54,12 @@ function closeActiveQuiz(){
   state.sessionId = null;
 }
 function goHome(){
-  stopExamTimer();closeActiveQuiz();dropSession();
+  stopExamTimer();closeActiveQuiz();   // saved session kept for resume
   state.view='home';state.course=null;state.isReview=false;state.originCourseId=null;state.searchQuery='';
   render();window.scrollTo(0,0);focusWithoutScroll($('.hm-title'));
 }
 function openAnalytics(tab){
-  closeActiveQuiz();updateHistorySession();dropSession();stopExamTimer();
+  closeActiveQuiz();updateHistorySession();stopExamTimer();
   if (tab) state.anTab = tab;
   state.view='analytics';state.course=null;state.isReview=false;state.originCourseId=null;
   render();window.scrollTo(0,0);focusWithoutScroll($('.an-page-head h1'));
@@ -67,7 +67,7 @@ function openAnalytics(tab){
 function openCourse(id){
   const course = DATA.find(c=>c.id===id);
   if (!course){ goHome(); return; }
-  stopExamTimer();closeActiveQuiz();dropSession();state.view='course';state.isReview=false;state.originCourseId=null;
+  stopExamTimer();closeActiveQuiz();state.view='course';state.isReview=false;state.originCourseId=null;
   /* The search scope is the course, so entering a different course must drop
      any previous query -- otherwise a term typed in one course would silently
      be re-run against another. */
@@ -91,14 +91,14 @@ function leaveQuiz(){
   if (special.back === 'analytics'){ openAnalytics(special.anTab); return; }
   goHome();
 }
-function discardSavedSession(){
-  const saved = loadSession();
+function discardCourseSession(courseId){
+  const saved = loadCourseSessions()[courseId];
   if (saved && typeof saved.sessionId === 'string'){
     const h = loadHistory();
     const rec = h.sessions.find(x=>x.id===saved.sessionId);
     if (rec && !rec.finished){ rec.finished = false; saveHistory(h); }
   }
-  dropSession();renderHome();
+  removeCourseSession(courseId);
 }
 
 /* ---------- render ---------- */
@@ -136,8 +136,6 @@ function renderHome(){
   const mastery = masterySummary(Date.now());
   const nextDue = nextDueIn();
   const stats = computeAnalytics();
-  const sess = loadSession();
-  const resumable = validSession(sess);
   const savedSpecialty = store.get(SPECIALTY_KEY, null);
   const selectedSpecialty = Object.hasOwn(SPECIALTY_OPTIONS, savedSpecialty) ? savedSpecialty : null;
   $('#specialtySelect').value = selectedSpecialty || '';
@@ -155,28 +153,36 @@ function renderHome(){
     </div>
   </section>`;
 
-  /* ---------- 2. resume ---------- */
-  const done = sess ? Object.keys(sess.answers||{}).length : 0;
-  const resumeCount = sess && Array.isArray(sess.quiz) ? sess.quiz.length : 0;
-  const resume = resumable ? `
-  <section class="hm-resume" aria-label="استكمال الجلسة السابقة">
+  /* ---------- 2. resume (one saved session per course) ---------- */
+  const resume = resumableSessions().map((sess, i) => {
+    const stats = sessionStats(sess);
+    const finished = sess.view === 'result';
+    const title = sess.isReview
+      ? (finished ? 'مراجعة الأخطاء' : 'مراجعة لم تكتمل')
+      : esc(DATA.find(c=>c.id===sess.courseId)?.title || SPECIAL_COURSES[sess.courseId]?.title || 'جلسة سابقة');
+    const kicker = finished ? 'نتيجتك جاهزة — باقي إعادة الأخطاء' : (sess.isReview ? 'مراجعة الأخطاء' : 'جلسة لم تكملها');
+    const meta = finished
+      ? `أخطأت في ${stats.pendingWrong} من ${stats.total} سؤال — أعِد حلّها لتكمل جلستك`
+      : stats.done ? `جاوبت ${stats.done} من ${stats.total} سؤال`
+      : `لسه ما جاوبتش — ${stats.total} سؤال مستنيينك`;
+    return `
+  <section class="hm-resume" aria-label="استكمال جلسة ${title}">
     <div class="hm-resume-ic" aria-hidden="true">${IC.bolt}</div>
     <div class="hm-resume-body">
-      <p class="hm-resume-kicker">${sess.isReview ? 'مراجعة الأخطاء' : 'جلسة لم تكملها'}</p>
-      <b class="hm-resume-title">${sess.isReview ? 'مراجعة لم تكتمل' : esc(DATA.find(c=>c.id===sess.courseId)?.title || SPECIAL_COURSES[sess.courseId]?.title || 'جلسة سابقة')}</b>
-      <p class="hm-resume-meta">${done
-        ? `جاوبت ${done} من ${resumeCount} سؤال`
-        : `لسه ما جاوبتش — ${resumeCount} سؤال مستنيينك`}</p>
-      <div class="hm-resume-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${resumeCount}"
-           aria-valuenow="${done}" aria-label="التقدم في الجلسة">
-        <i style="width:${resumeCount ? Math.round(done/resumeCount*100) : 0}%"></i>
+      <p class="hm-resume-kicker">${kicker}</p>
+      <b class="hm-resume-title">${title}</b>
+      <p class="hm-resume-meta">${meta}</p>
+      <div class="hm-resume-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${stats.total}"
+           aria-valuenow="${stats.done}" aria-label="التقدم في الجلسة">
+        <i style="width:${stats.total ? Math.round(stats.done/stats.total*100) : 0}%"></i>
       </div>
     </div>
     <div class="hm-resume-acts">
-      <button class="primary" id="resumeBtn">استكمال</button>
-      <button class="ghost-btn" id="dropBtn">حذف</button>
+      <button class="primary" id="${i === 0 ? 'resumeBtn' : `resumeBtn-${sess.courseId}`}" data-resume-course="${esc(sess.courseId)}">${finished ? 'إعادة حل الأخطاء' : 'استكمال'}</button>
+      <button class="ghost-btn" id="${i === 0 ? 'dropBtn' : `dropBtn-${sess.courseId}`}" data-drop-course="${esc(sess.courseId)}">حذف</button>
     </div>
-  </section>` : '';
+  </section>`;
+  }).join('');
 
   /* ---------- 4. smart review ---------- */
   const reviewPanel = `
@@ -311,8 +317,8 @@ function renderHome(){
   });
   if ($('#reviewBtn')) $('#reviewBtn').onclick = startReview;
   if ($('#openPracticalBtn')) $('#openPracticalBtn').onclick = openPractical;
-  if ($('#resumeBtn')) $('#resumeBtn').onclick = resumeSession;
-  if ($('#dropBtn')) $('#dropBtn').onclick = () => { discardSavedSession(); focusWithoutScroll($('.hm-title')); };
+  document.querySelectorAll('[data-resume-course]').forEach(btn => { btn.onclick = () => resumeSession(btn.dataset.resumeCourse); });
+  document.querySelectorAll('[data-drop-course]').forEach(btn => { btn.onclick = () => { discardCourseSession(btn.dataset.dropCourse); renderHome(); focusWithoutScroll($('.hm-title')); }; });
   document.querySelectorAll('[data-course]').forEach(card => {
     card.onclick = () => openCourse(card.dataset.course);
   });
@@ -332,6 +338,19 @@ function renderCourse(){
       </section>`;
     return;
   }
+  const savedSess = courseSession(c.id);
+  const savedStats = savedSess ? sessionStats(savedSess) : null;
+  const resumeBanner = savedSess ? `
+    <div class="course-resume">
+      <div class="course-resume-copy">
+        <b>${savedSess.view === 'result' ? 'أنهيت الحل وباقي الأخطاء' : 'عندك جلسة سابقة لم تكملها'}</b>
+        <span>${savedSess.view === 'result'
+          ? `أخطأت في ${savedStats.pendingWrong} من ${savedStats.total} سؤال — استكمل بإعادة حلّها`
+          : `جاوبت ${savedStats.done} من ${savedStats.total} سؤال`}</span>
+      </div>
+      <button class="primary" id="courseResumeBtn" data-resume-course="${esc(c.id)}">${savedSess.view === 'result' ? 'إعادة حل الأخطاء' : 'استكمال الجلسة'}</button>
+      <button class="ghost-btn" id="courseDropBtn" data-drop-course="${esc(c.id)}">حذف</button>
+    </div>` : '';
   app.innerHTML = `
   <div style="padding-top:22px">
     <div class="course-nav">
@@ -341,6 +360,7 @@ function renderCourse(){
     <h1 id="courseTitle" tabindex="-1" style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:color-mix(in srgb,${esc(c.color)} 40%,var(--ink));display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
     <p style="color:var(--ink-soft);margin:0 0 4px">${totalQ(c)} سؤال${best !== undefined ?` • أفضل نتيجة سابقة: <b>${best}%</b>`:''}</p>
   </div>
+  ${resumeBanner}
   <div class="setup">
     <h2>جهّز جلستك</h2>
     <div class="sub">اختر طريقة الحل ثم ابدأ.</div>
@@ -424,6 +444,8 @@ function renderCourse(){
   $('#timerChk').onchange=e=>{state.timerEnabled=e.target.checked;$('#timerMinutes').disabled=!state.timerEnabled;saveExamPrefs();};
   $('#timerMinutes').onchange=e=>{state.timerMinutes=Math.min(180,Math.max(1,Number(e.target.value)||30));e.target.value=state.timerMinutes;saveExamPrefs();};
   $('#startBtn').onclick = () => startQuiz();
+  if ($('#courseResumeBtn')) $('#courseResumeBtn').onclick = () => resumeSession(c.id);
+  if ($('#courseDropBtn')) $('#courseDropBtn').onclick = () => { discardCourseSession(c.id); renderCourse(); focusWithoutScroll($('#courseTitle')); };
   if ($('#coursePracticalBtn')) $('#coursePracticalBtn').onclick = () => openPresentation(c.id);
 }
 
@@ -503,7 +525,7 @@ function paintSearchResults(course, query){
     const pool = hits.slice(0, MAX_SHOWN).map(({item, section}) => ({
       ...item, sec: section.title, secType: section.type,
     }));
-    stopExamTimer(); dropSession();
+    stopExamTimer();
     state.searchQuery = '';
     state.originCourseId = course.id;
     state.course = {id:'__search', title:'نتائج البحث', color:'var(--accent)', sections:[]};

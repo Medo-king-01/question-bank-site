@@ -107,7 +107,7 @@ group('AUDIT · filtered sessions and history integrity', () => {
     eq(ev(quitting.window, 'loadHistory().sessions[0].finished'), false, 'quit left an open record');
 
     const saved = boot({storage:rawStorage(quitting)});
-    /* quitting removed qb.session; create one that really can be discarded */
+    /* quitting keeps the session; start a fresh one that really can be discarded */
     clickCourseSection(saved.document, saved.window);
     startQuizByClick(saved.document);
     const reloaded = boot({storage:rawStorage(saved)});

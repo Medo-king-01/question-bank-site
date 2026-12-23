@@ -115,7 +115,6 @@ function practicalReducedMotion(){
 function openPractical(){
   stopExamTimer();
   closeHistorySession(false);
-  dropSession();
   practical.loadToken++;
   state.view = 'practical';
   state.course = null;
@@ -132,7 +131,6 @@ function openPresentation(id, options = {}){
   const config = typeof options === 'number' ? {index:options} : (options || {});
   stopExamTimer();
   closeHistorySession(false);
-  dropSession();
   const token = ++practical.loadToken;
   practical.deckId = id;
   practical.error = '';

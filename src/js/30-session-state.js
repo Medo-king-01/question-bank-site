@@ -4,14 +4,81 @@ function saveExamPrefs(){
   store.set('qb.examSettings', {count:state.examCount, timerEnabled:state.timerEnabled, timerMinutes:state.timerMinutes});
 }
 function saveSession(){
-  if (state.view !== 'quiz' && state.view !== 'result') { try{localStorage.removeItem(SKEY)}catch{} return }
-  store.set(SKEY, {courseId: state.course.id, mode: state.mode, quiz: state.quiz,
-                   answers: state.answers, idx: state.idx, view: state.view,
-                   isReview:state.isReview, deadline:state.deadline,
-                   examRecorded:state.examRecorded, timeExpired:state.timeExpired,
-                   sessionId:state.sessionId, originCourseId:state.originCourseId || null});
+  if (state.view !== 'quiz' && state.view !== 'result') return;
+  const s = {courseId: state.course.id, mode: state.mode, quiz: state.quiz,
+             answers: state.answers, idx: state.idx, view: state.view,
+             isReview:state.isReview, deadline:state.deadline,
+             examRecorded:state.examRecorded, timeExpired:state.timeExpired,
+             sessionId:state.sessionId, originCourseId:state.originCourseId || null,
+             savedAt: Date.now()};
+  /* A perfect result leaves nothing to resume: clear this course's saved
+     session instead of storing it. Imperfect results stay saved so the
+     wrong questions can be re-solved later. */
+  if (s.view === 'result' && s.quiz.length && scoreNow().ok === s.quiz.length){
+    removeCourseSession(s.courseId);
+    return;
+  }
+  store.set(SKEY, s);   // legacy mirror: most recently saved session
+  putCourseSession(s);
 }
 function loadSession(){ return store.get(SKEY, null) }
+
+/* Per-course resumable sessions (qb.sessions.v1): leaving a quiz keeps the
+   course's session, and starting another course no longer overwrites it.
+   The legacy single qb.session merges in on read (older installs/tests). */
+const COURSE_SESSIONS_KEY = 'qb.sessions.v1';
+function loadCourseSessions(){
+  const raw = store.get(COURSE_SESSIONS_KEY, null);
+  const out = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? Object.assign({}, raw) : {};
+  const legacy = loadSession();
+  if (legacy && typeof legacy.courseId === 'string' && !out[legacy.courseId]) out[legacy.courseId] = legacy;
+  return out;
+}
+function writeCourseSessions(map){
+  try{
+    if (Object.keys(map).length) store.set(COURSE_SESSIONS_KEY, map);
+    else localStorage.removeItem(COURSE_SESSIONS_KEY);
+  }catch{}
+}
+function putCourseSession(s){
+  if (!s || typeof s.courseId !== 'string') return;
+  const map = loadCourseSessions();
+  map[s.courseId] = s;
+  writeCourseSessions(map);
+}
+function removeCourseSession(courseId){
+  if (typeof courseId !== 'string') return;
+  const map = loadCourseSessions();
+  delete map[courseId];
+  writeCourseSessions(map);
+  const legacy = loadSession();
+  if (legacy && legacy.courseId === courseId) dropSession();
+}
+function courseSession(courseId){
+  const s = loadCourseSessions()[courseId];
+  return validSession(s) ? s : null;
+}
+function sessionStats(s){
+  const quiz = Array.isArray(s?.quiz) ? s.quiz : [];
+  const answers = (s?.answers && typeof s.answers === 'object' && !Array.isArray(s.answers)) ? s.answers : {};
+  let done = 0, pendingWrong = 0;
+  quiz.forEach((q, i) => {
+    const a = answers[i];
+    if (a !== undefined) done++;
+    if (a === undefined || a === -1 || a !== q.ans) pendingWrong++;
+  });
+  return {done, total: quiz.length, pendingWrong};
+}
+function sessionIsPerfectResult(s){
+  if (!s || s.view !== 'result') return false;
+  const stats = sessionStats(s);
+  return stats.total > 0 && stats.pendingWrong === 0;
+}
+function resumableSessions(){
+  return Object.values(loadCourseSessions())
+    .filter(s => validSession(s) && !sessionIsPerfectResult(s))
+    .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+}
 function resolveSessionItem(q, courseId){
   if (!q || typeof q.q !== 'string' || !Array.isArray(q.opts) || q.opts.length < 2
       || !Number.isInteger(q.ans) || q.ans < 0 || q.ans >= q.opts.length) return null;
@@ -36,9 +103,12 @@ function validSession(s){
   if (!!s.isReview !== (special ? special.isReview : false)) return false;
   return s.quiz.every(q=>resolveSessionItem(q, s.courseId));
 }
-function resumeSession(){
-  const s = loadSession();
-  if (!validSession(s)) { dropSession(); renderHome(); return; }
+function resumeSession(courseId){
+  const s = courseId ? loadCourseSessions()[courseId] : loadSession();
+  if (!validSession(s)) {
+    if (courseId) removeCourseSession(courseId); else dropSession();
+    renderHome(); return;
+  }
   const special = SPECIAL_COURSES[s.courseId];
   state.isReview = !!s.isReview;
   state.course = special
@@ -77,6 +147,18 @@ function resumeSession(){
       isReview:state.isReview, total:state.quiz.length,
     });
     updateHistorySession();
+  }
+  /* Finished but mistakes remain: resume straight into re-solving them
+     (study mode, instant feedback). Solving them all correctly clears
+     the saved session via saveSession's perfect-result rule. */
+  if (state.view === 'result'){
+    const wrong = state.quiz.map((q, i) => ({q, i, a: state.answers[i]}))
+      .filter(x => x.a === undefined || x.a === -1 || x.a !== x.q.ans);
+    if (wrong.length){
+      state.mode = 'study';
+      startQuiz(wrong.map(w => w.q), {review: state.isReview});
+      return;
+    }
   }
   render();
   /* UX: resume where the student actually stopped, not at the top. */

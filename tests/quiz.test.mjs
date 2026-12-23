@@ -426,13 +426,82 @@ group('SESSION · persistence and resume', () => {
     eq(Boolean(document.querySelector('#resumeBtn')), false, 'resume still offered');
   });
 
-  it('going home from a quiz abandons the saved session', () => {
+  it('going home from a quiz keeps the saved session for later resume', () => {
     const { document, window } = boot();
     openCourseReady(document, window);
     startQuizByClick(document);
     ev(window, 'goHome()');
-    eq(window.localStorage.getItem(SKEY), null, 'session survived an explicit exit');
-    eq(Boolean(document.querySelector('#resumeBtn')), false, 'stale resume offered');
+    assert(window.localStorage.getItem(SKEY), 'session was dropped on exit');
+    assert(document.querySelector('#resumeBtn'), 'resume no longer offered on home');
+  });
+
+  it('keeps a separate resumable session for each course', () => {
+    const first = boot();
+    openCourseReady(first.document, first.window, 'db');
+    startQuizByClick(first.document);
+    clickOption(first.document, 0, 1);
+    ev(first.window, "openCourse('acct')");   // leave db mid-quiz: its session must survive
+    startQuizByClick(first.document);
+    clickOption(first.document, 0, 1);
+    const second = boot({ storage: Object.fromEntries(first.storage.entries()) });
+    const btns = [...second.document.querySelectorAll('[data-resume-course]')];
+    eq(btns.length, 2, 'expected one resume entry per course');
+    assert(btns.some(b => b.dataset.resumeCourse === 'db') && btns.some(b => b.dataset.resumeCourse === 'acct'),
+      'a course session is missing');
+    second.document.querySelector('[data-resume-course="db"]').click();
+    eq(ev(second.window, 'state.course.id'), 'db', 'wrong course resumed');
+    eq(ev(second.window, 'state.answers[0]'), 1, 'db answer not restored');
+  });
+
+  it('exiting training keeps the session and the course page offers to resume it', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    clickOption(document, 0, 1);
+    document.querySelector('#quitBtn').click();
+    eq(ev(window, 'state.view'), 'course', 'quit did not return to the course');
+    const btn = document.querySelector('#courseResumeBtn');
+    assert(btn, 'course resume banner missing after exit');
+    includes(btn.textContent, 'استكمال', 'banner action label');
+    btn.click();
+    eq(ev(window, 'state.view'), 'quiz', 'banner did not resume the quiz');
+    eq(ev(window, 'state.answers[0]'), 1, 'exit lost the answer');
+  });
+
+  it('a finished session with mistakes resumes into re-solving them and disappears after a perfect retry', () => {
+    const first = boot();
+    openCourseReady(first.document, first.window);
+    startQuizByClick(first.document);
+    ev(first.window, 'state.quiz.forEach((q, i) => { state.answers[i] = i < 3 ? (q.ans + 1) % q.opts.length : q.ans; })');
+    first.document.querySelector('#finishBtn').click();   // all answered: finishes directly
+    eq(ev(first.window, 'state.view'), 'result', 'did not reach the result');
+    const second = boot({ storage: Object.fromEntries(first.storage.entries()) });
+    const res = second.document.querySelector('[data-resume-course="db"]');
+    assert(res, 'finished-with-mistakes session not offered for resume');
+    res.click();
+    eq(ev(second.window, 'state.view'), 'quiz', 'resume did not enter the retry quiz');
+    eq(ev(second.window, 'state.quiz.length'), 3, 'retry should contain only the wrong questions');
+    eq(ev(second.window, 'state.mode'), 'study', 'retry should use study feedback');
+    for (let i = 0; i < 3; i++) {
+      const q = ev(second.window, `state.quiz[${i}]`);
+      clickOption(second.document, i, q.ans);
+    }
+    second.document.querySelector('#finishBtn').click();
+    eq(ev(second.window, 'state.view'), 'result', 'perfect retry did not finish');
+    ev(second.window, 'goHome()');
+    eq(second.document.querySelector('[data-resume-course="db"]'), null, 'session survived a perfect retry');
+    eq(second.window.localStorage.getItem(SKEY), null, 'legacy session survived a perfect retry');
+  });
+
+  it('a perfect finish leaves no resumable session for the course', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    ev(window, 'state.quiz.forEach((q, i) => { state.answers[i] = q.ans; })');
+    document.querySelector('#finishBtn').click();
+    eq(ev(window, 'state.view'), 'result', 'perfect run did not finish');
+    ev(window, 'goHome()');
+    eq(document.querySelector('[data-resume-course="db"]'), null, 'perfect finish still offers resume');
   });
 
   it('ignores a corrupted session instead of crashing', () => {
