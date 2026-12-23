@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       # F3: always rebuild from source. The committed index.html/sw.js stay as
       # a fallback for opening the site via file://, but what Pages ships must
       # never depend on a contributor remembering to rebuild before committing.
