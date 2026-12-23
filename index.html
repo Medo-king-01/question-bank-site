@@ -1146,7 +1146,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
 .social-link.youtube:hover{background:#FF0000;border-color:#FF0000;color:#FFFFFF}
 .social-link.instagram:hover{background:#E1306C;border-color:#E1306C;color:#FFFFFF}
 .social-link.facebook:hover{background:#1877F2;border-color:#1877F2;color:#FFFFFF}
-.foot-note{color:var(--ink-soft);font-size:12.5px;line-height:1.8;margin:18px 0 0}
 
 .top-specialty{display:flex;align-items:center;flex:0 0 auto}
 .top-specialty[hidden]{display:none!important}
@@ -1321,7 +1320,6 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
   .support-notice-message{font-size:13.5px}
   .footer-social{gap:11px;padding-top:18px}
   .social-links{gap:12px}
-  .foot-note{font-size:11.5px}
   .empty{padding:40px 14px}
 }
 
@@ -1637,9 +1635,8 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
 .an-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 /* Footer entrance: the content rises gently into place, once, as the footer
    first approaches the viewport (armed by initFooterReveal in 80-keyboard-pwa.js). */
-.foot .footer-card,.foot .foot-note{transition:opacity .55s ease,transform .55s var(--ease-out)}
-.foot-pending .footer-card,.foot-pending .foot-note{opacity:0;transform:translateY(16px)}
-.foot-in .foot-note{transition-delay:.14s}
+.foot .footer-card{transition:opacity .55s ease,transform .55s var(--ease-out)}
+.foot-pending .footer-card{opacity:0;transform:translateY(16px)}
 .social-link{transition:transform .22s var(--ease-out),border-color .2s ease,background .2s ease,color .2s ease}
 
 @keyframes polish-enter{
@@ -1664,7 +1661,7 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
   .hm-welcome:after{animation:none!important}
   .primary:after{display:none}
   .brand:hover .brand-logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
-  .foot .footer-card,.foot .foot-note{opacity:1!important;transform:none!important;transition:none!important}
+  .foot .footer-card{opacity:1!important;transform:none!important;transition:none!important}
 }
 
 /* ---------- UX polish (2026-12-23) ---------- */
@@ -1847,7 +1844,6 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
       </nav>
     </div>
   </div>
-  <p class="foot-note">بنك الفاينل التفاعلي — بالتوفيق في مذاكرتك.</p>
 </footer>
 
 <div id="pwaToast" class="pwa-toast" role="status" aria-live="polite"></div>

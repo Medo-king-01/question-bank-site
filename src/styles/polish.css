@@ -127,9 +127,8 @@
 .an-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 /* Footer entrance: the content rises gently into place, once, as the footer
    first approaches the viewport (armed by initFooterReveal in 80-keyboard-pwa.js). */
-.foot .footer-card,.foot .foot-note{transition:opacity .55s ease,transform .55s var(--ease-out)}
-.foot-pending .footer-card,.foot-pending .foot-note{opacity:0;transform:translateY(16px)}
-.foot-in .foot-note{transition-delay:.14s}
+.foot .footer-card{transition:opacity .55s ease,transform .55s var(--ease-out)}
+.foot-pending .footer-card{opacity:0;transform:translateY(16px)}
 .social-link{transition:transform .22s var(--ease-out),border-color .2s ease,background .2s ease,color .2s ease}
 
 @keyframes polish-enter{
@@ -154,7 +153,7 @@
   .hm-welcome:after{animation:none!important}
   .primary:after{display:none}
   .brand:hover .brand-logo,.course-card:hover .cc-emoji,.hm-specialty-choice:hover .hm-specialty-choice-no{transform:none}
-  .foot .footer-card,.foot .foot-note{opacity:1!important;transform:none!important;transition:none!important}
+  .foot .footer-card{opacity:1!important;transform:none!important;transition:none!important}
 }
 
 /* ---------- UX polish (2026-12-23) ---------- */
