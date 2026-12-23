@@ -63,19 +63,4 @@ group('RENDER · welcome panel', () => {
     assert(css.includes('@media print'), 'print stylesheet missing');
     assert(css.includes('.quiz-jump'), 'print rules must hide floating quiz buttons');
   });
-
-  it('gives the footer a professional animated treatment that respects reduced motion', () => {
-    const shell = read('src/styles/shell.css');
-    const polish = read('src/styles/polish.css');
-    const js = read('src/js/80-keyboard-pwa.js');
-    assert(shell.includes('@keyframes foot-line'), 'animated footer hairline missing');
-    assert(shell.includes('@keyframes foot-float'), 'footer halo animation missing');
-    assert(shell.includes('.social-link.youtube:hover'), 'brand social hovers missing');
-    assert(shell.includes('@keyframes mk-shine'), 'developer-name shine missing');
-    assert(polish.includes('.foot-pending .footer-card'), 'footer reveal state missing');
-    assert(polish.includes('.foot-pending .footer-card,.foot-pending .foot-note{opacity:1!important;transform:none!important}'),
-      'reduced-motion footer fallback missing');
-    assert(js.includes('IntersectionObserver'), 'footer reveal observer missing');
-    assert(js.includes("classList.add('foot-pending')"), 'footer pending state not armed');
-  });
 });

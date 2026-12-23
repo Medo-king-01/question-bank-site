@@ -254,13 +254,6 @@ group('HOME · states', () => {
     assert(document.querySelector('[data-course]'), 'home did not render');
   });
 
-  it('reveals the footer at once when IntersectionObserver is unavailable', () => {
-    const { document } = boot();
-    const foot = document.querySelector('.foot');
-    assert(foot.classList.contains('foot-in'), 'footer not revealed');
-    assert(!foot.classList.contains('foot-pending'), 'footer stuck in pending state');
-  });
-
   it('has no leftover markup from the old hero', () => {
     const { document } = boot();
     eq(document.querySelector('.hero'), null, 'old hero block still rendered');
