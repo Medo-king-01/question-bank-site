@@ -11,9 +11,7 @@ function saveSession(){
              examRecorded:state.examRecorded, timeExpired:state.timeExpired,
              sessionId:state.sessionId, originCourseId:state.originCourseId || null,
              savedAt: Date.now()};
-  /* A perfect result leaves nothing to resume: clear this course's saved
-     session instead of storing it. Imperfect results stay saved so the
-     wrong questions can be re-solved later. */
+  /* Perfect result: clear this course's session instead of storing it. */
   if (s.view === 'result' && s.quiz.length && scoreNow().ok === s.quiz.length){
     removeCourseSession(s.courseId);
     return;
@@ -23,9 +21,7 @@ function saveSession(){
 }
 function loadSession(){ return store.get(SKEY, null) }
 
-/* Per-course resumable sessions (qb.sessions.v1): leaving a quiz keeps the
-   course's session, and starting another course no longer overwrites it.
-   The legacy single qb.session merges in on read (older installs/tests). */
+/* Per-course sessions (qb.sessions.v1); legacy qb.session merged on read. */
 const COURSE_SESSIONS_KEY = 'qb.sessions.v1';
 function loadCourseSessions(){
   const raw = store.get(COURSE_SESSIONS_KEY, null);
@@ -49,10 +45,7 @@ function putCourseSession(s){
   map[s.courseId] = s;
   writeCourseSessions(map);
 }
-/* The map can hold several full quizzes; writing it on every answer would
-   re-stringify all of them per tap. Coalesce writes (250ms) — the legacy
-   key above is always current, and loadCourseSessions prefers the newer
-   of the two by savedAt, so a tab close in the gap loses nothing. */
+/* Coalesced map writes (250ms); legacy key stays current, newest savedAt wins. */
 let courseSessionsTimer = null;
 let pendingCourseSessions = {};
 function scheduleCourseSessionsWrite(s){
@@ -170,9 +163,7 @@ function resumeSession(courseId){
     });
     updateHistorySession();
   }
-  /* Finished but mistakes remain: resume straight into re-solving them
-     (study mode, instant feedback). Solving them all correctly clears
-     the saved session via saveSession's perfect-result rule. */
+  /* Finished with mistakes: resume into re-solving them (study). */
   if (state.view === 'result'){
     const wrong = state.quiz.map((q, i) => ({q, i, a: state.answers[i]}))
       .filter(x => x.a === undefined || x.a === -1 || x.a !== x.q.ans);
