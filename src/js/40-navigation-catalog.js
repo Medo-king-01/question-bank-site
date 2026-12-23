@@ -337,7 +337,7 @@ function renderCourse(){
       <button class="icon-btn ghost" data-go-home="1">→ كل المقررات</button>
       ${practicalDeckMeta(c.id) ? `<button class="icon-btn course-practical-link" id="coursePracticalBtn" type="button">${IC.lab} العرض العملي</button>` : ''}
     </div>
-    <h1 id="courseTitle" tabindex="-1" style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:${esc(c.color)};display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
+    <h1 id="courseTitle" tabindex="-1" style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:color-mix(in srgb,${esc(c.color)} 40%,var(--ink));display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
     <p style="color:var(--ink-soft);margin:0 0 4px">${totalQ(c)} سؤال${best !== undefined ?` • أفضل نتيجة سابقة: <b>${best}%</b>`:''}</p>
   </div>
   <div class="setup">

@@ -157,7 +157,7 @@
   overflow:hidden;text-align:right;width:100%;font:inherit;color:inherit
 }
 .course-card:before{
-  content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:6px;background:var(--c,var(--accent))
+  content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:6px;background:color-mix(in srgb,var(--c,var(--accent)) 40%,var(--ink))
 }
 .course-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--c) 40%, var(--line))}
 .course-card:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
@@ -173,7 +173,7 @@
 .cc-acc{
   height:4px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:12px 0 0
 }
-.cc-acc i{display:block;height:100%;border-radius:99px;background:var(--c,var(--accent));transition:width .3s}
+.cc-acc i{display:block;height:100%;border-radius:99px;background:color-mix(in srgb,var(--c,var(--accent)) 40%,var(--ink));transition:width .3s}
 .cc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px;flex-wrap:wrap}
 .cc-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .cc-acc-t{font-size:11.5px;font-weight:800;color:var(--ink-soft);font-variant-numeric:tabular-nums}
@@ -183,5 +183,5 @@
 }
 .badge.ok{background:var(--ok-soft);color:var(--ok)}
 .go{
-  font-size:13.5px;font-weight:800;color:color-mix(in srgb,var(--c,var(--accent)) 55%,var(--ink));display:inline-flex;align-items:center;gap:6px
+  font-size:13.5px;font-weight:800;color:color-mix(in srgb,var(--c,var(--accent)) 40%,var(--ink));display:inline-flex;align-items:center;gap:6px
 }

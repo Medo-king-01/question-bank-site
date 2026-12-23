@@ -215,6 +215,9 @@ group('PWA·wiring', () => {
 
   test('index.html sets theme-color and apple-touch-icon', () => {
     assert(/<meta name="theme-color"[^>]*>/.test(html), 'theme-color meta missing');
+    assert(/<meta property="og:image" content="https:\/\/medo-king-01\.github\.io\/question-bank-site\/src\/pwa\/og-image\.png">/.test(html), 'og:image meta missing');
+    assert(/<meta name="twitter:image" content="https:\/\/medo-king-01\.github\.io\/question-bank-site\/src\/pwa\/og-image\.png">/.test(html), 'twitter:image meta missing');
+    assert(existsSync(join(SITE, 'src/pwa/og-image.png')), 'og-image.png missing');
     assert(/<link rel="apple-touch-icon"[^>]*href="src\/pwa\/apple-touch-icon-v2\.png"/.test(html), 'wrong apple-touch-icon');
     /* The touch icon must be one file, not two competing ones. */
     assert(html.split('rel="apple-touch-icon"').length - 1 === 1, 'duplicate apple-touch-icon');

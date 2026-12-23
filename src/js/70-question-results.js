@@ -165,6 +165,7 @@ function renderQuiz(){
   const pct = Math.round(done/total*100);
   const bar = `
   <div class="qbar"><div class="wrap inner">
+    <h1 class="sr-only">${esc(state.course?.title||'بنك الأسئلة')} — ${exam?'امتحان':'وضع التدريب'}</h1>
     <button class="icon-btn ghost" id="quitBtn" title="خروج">${IC.close}<span class="lbl"> خروج</span></button>
     <div class="progress" role="progressbar" aria-label="تقدم الإجابات" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
     <div class="counters">
@@ -303,7 +304,7 @@ function renderResult(){
     <div class="result-encouragement">
       <img class="result-mascot" src="${encouragement.image}" width="256" height="341" alt="" aria-hidden="true" decoding="async">
       <div class="result-copy">
-        <h2 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':encouragement.message}</h2>
+        <h1 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':encouragement.message}</h2>
         <p class="rsub">${esc(state.course.title)}${state.timeExpired?' • تم تسليم الإجابات تلقائيًا':''}${skipped?` • ${skipped} سؤال بدون إجابة`:''}</p>
       </div>
     </div>

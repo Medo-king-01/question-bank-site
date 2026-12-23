@@ -161,6 +161,30 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertIn("src/practical/assets", workflow)
         self.assertNotIn("cp -R src _site/src", workflow)
 
+    def test_pages_allowlist_covers_service_worker_precache(self):
+        # The Pages artifact is an allowlist (F8); if sw.js precaches a file
+        # the allowlist does not ship, offline install silently degrades.
+        import re as _re
+        sw = (ROOT / "src/pwa/sw.js").read_text(encoding="utf-8")
+        pages = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+        entries = []
+        for name in ("REQUIRED", "OPTIONAL"):
+            block = _re.search(r"const " + name + r" = \[(.*?)\];", sw, _re.S).group(1)
+            entries += _re.findall(r"'([^']*)'", block)
+        for entry in entries:
+            path = entry.lstrip("./").split("?")[0]
+            if not path:
+                continue  # './' is index.html itself
+            self.assertTrue((ROOT / path).is_file(), f"precached file missing on disk: {path}")
+            if path.startswith("src/mascot/"):
+                self.assertIn("src/mascot/*.webp", pages, path)
+            elif path.startswith("src/practical/assets/"):
+                self.assertIn("src/practical/assets/*.webp", pages, path)
+            elif path.startswith("src/pwa/"):
+                self.assertIn(path.split("/")[-1], pages, path)
+            else:
+                self.assertIn(path, pages, path)
+
     def test_local_fonts_are_embeddable_assets(self):
         self.assertTrue(build_site.asset_data_uri(build_site.FONT_SOURCES[0], "font/woff2", b"wOF2").startswith("data:font/woff2;base64,"))
 

@@ -29,7 +29,7 @@
 <meta name="apple-mobile-web-app-title" content="بنك الأسئلة">
 <script>
 /* Apply saved/OS theme before first paint (avoids dark-mode flash). */
-(function(){try{var t=localStorage.getItem('qb.theme');if(t)t=JSON.parse(t);if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
+(function(){try{var t=localStorage.getItem('qb.theme');if(t)t=JSON.parse(t);if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#1A1716');}}catch(e){}})();
 </script>
 <style>
 
@@ -354,7 +354,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   overflow:hidden;text-align:right;width:100%;font:inherit;color:inherit
 }
 .course-card:before{
-  content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:6px;background:var(--c,var(--accent))
+  content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:6px;background:color-mix(in srgb,var(--c,var(--accent)) 40%,var(--ink))
 }
 .course-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--c) 40%, var(--line))}
 .course-card:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
@@ -370,7 +370,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .cc-acc{
   height:4px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:12px 0 0
 }
-.cc-acc i{display:block;height:100%;border-radius:99px;background:var(--c,var(--accent));transition:width .3s}
+.cc-acc i{display:block;height:100%;border-radius:99px;background:color-mix(in srgb,var(--c,var(--accent)) 40%,var(--ink));transition:width .3s}
 .cc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px;flex-wrap:wrap}
 .cc-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .cc-acc-t{font-size:11.5px;font-weight:800;color:var(--ink-soft);font-variant-numeric:tabular-nums}
@@ -380,7 +380,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 }
 .badge.ok{background:var(--ok-soft);color:var(--ok)}
 .go{
-  font-size:13.5px;font-weight:800;color:color-mix(in srgb,var(--c,var(--accent)) 55%,var(--ink));display:inline-flex;align-items:center;gap:6px
+  font-size:13.5px;font-weight:800;color:color-mix(in srgb,var(--c,var(--accent)) 40%,var(--ink));display:inline-flex;align-items:center;gap:6px
 }
 
 
@@ -2962,7 +2962,7 @@ function renderCourse(){
       <button class="icon-btn ghost" data-go-home="1">→ كل المقررات</button>
       ${practicalDeckMeta(c.id) ? `<button class="icon-btn course-practical-link" id="coursePracticalBtn" type="button">${IC.lab} العرض العملي</button>` : ''}
     </div>
-    <h1 id="courseTitle" tabindex="-1" style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:${esc(c.color)};display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
+    <h1 id="courseTitle" tabindex="-1" style="font-size:26px;margin:16px 0 4px;display:flex;align-items:center;gap:10px"><span style="color:color-mix(in srgb,${esc(c.color)} 40%,var(--ink));display:inline-flex">${EMO[c.id]||''}</span>${esc(c.title)}</h1>
     <p style="color:var(--ink-soft);margin:0 0 4px">${totalQ(c)} سؤال${best !== undefined ?` • أفضل نتيجة سابقة: <b>${best}%</b>`:''}</p>
   </div>
   <div class="setup">
@@ -4660,6 +4660,7 @@ function renderQuiz(){
   const pct = Math.round(done/total*100);
   const bar = `
   <div class="qbar"><div class="wrap inner">
+    <h1 class="sr-only">${esc(state.course?.title||'بنك الأسئلة')} — ${exam?'امتحان':'وضع التدريب'}</h1>
     <button class="icon-btn ghost" id="quitBtn" title="خروج">${IC.close}<span class="lbl"> خروج</span></button>
     <div class="progress" role="progressbar" aria-label="تقدم الإجابات" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
     <div class="counters">
@@ -4798,7 +4799,7 @@ function renderResult(){
     <div class="result-encouragement">
       <img class="result-mascot" src="${encouragement.image}" width="256" height="341" alt="" aria-hidden="true" decoding="async">
       <div class="result-copy">
-        <h2 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':encouragement.message}</h2>
+        <h1 class="rtitle" tabindex="-1">${state.timeExpired?'انتهى وقت الامتحان':encouragement.message}</h2>
         <p class="rsub">${esc(state.course.title)}${state.timeExpired?' • تم تسليم الإجابات تلقائيًا':''}${skipped?` • ${skipped} سؤال بدون إجابة`:''}</p>
       </div>
     </div>
