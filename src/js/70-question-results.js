@@ -120,6 +120,7 @@ function refreshStudyCard(i){
 }
 function revealAnswer(i){
   if (state.answers[i] !== undefined) return;
+  clearStudyAutoAdvance();   // manual action: stay put (auto-advance is for choosing only)
   state.answers[i] = -1;
   recordAttempt(state.quiz[i], -1, state.course);
   if (state.mode === 'study' && refreshStudyCard(i)) saveSession();
@@ -128,6 +129,7 @@ function revealAnswer(i){
   keepScroll(i);
 }
 function resetAnswer(i){
+  clearStudyAutoAdvance();
   delete state.answers[i];
   updateHistorySession();
   if (state.mode === 'study' && refreshStudyCard(i)) saveSession();
@@ -145,7 +147,14 @@ function chooseOption(i, o, restoreFocus = true){
   if (state.mode === 'study' && refreshStudyCard(i)) saveSession();
   else renderQuiz();
   if (restoreFocus) focusOption(i, o);
-  if (state.mode === 'study') keepScroll(i);
+  if (state.mode === 'study'){
+    keepScroll(i);
+    studyNavIndex = i;
+    updateStudyNavButtons(i);
+    /* UX: give the eye a few seconds to check the feedback, then move to
+       the next question. Manual navigation/scrolling cancels it. */
+    scheduleStudyAutoAdvance(i);
+  }
 }
 function goToExamQuestion(index){
   if (state.mode !== 'exam' || !state.quiz.length) return;
@@ -154,6 +163,7 @@ function goToExamQuestion(index){
 }
 
 function renderQuiz(){
+  clearStudyAutoAdvance();
   saveSession();
   const exam = state.mode === 'exam';
   if (!state.quiz.length){
@@ -196,17 +206,42 @@ function renderQuiz(){
     if ($('#finishBtn2')) $('#finishBtn2').onclick = () => finish();
     document.querySelectorAll('[data-jump]').forEach(b=> b.onclick = () => goToExamQuestion(+b.dataset.jump));
   } else {
+    const firstOpen = state.quiz.findIndex((_, idx) => state.answers[idx] === undefined);
+    studyNavIndex = firstOpen >= 0 ? firstOpen : 0;
     app.innerHTML = `${bar}<div class="qlist">${state.quiz.map((q,i)=>qCard(q,i)).join('')}</div>
       <div class="quiz-jump">
-        <button type="button" class="quiz-jump-btn" id="jumpNextBtn" aria-label="الانتقال إلى أول سؤال غير مجاب" title="أول سؤال غير مجاب">${IC.chevDown2}</button>
-        <button type="button" class="quiz-jump-btn" id="jumpTopBtn" aria-label="العودة إلى أعلى الأسئلة" title="العودة للأعلى">${IC.arrowUp}</button>
+        <div class="study-nav" role="group" aria-label="التنقل بين الأسئلة">
+          <button type="button" class="study-nav-btn" id="studyPrevBtn" aria-label="السؤال السابق" title="السؤال السابق"><span aria-hidden="true">→</span><span class="study-nav-label">السابق</span></button>
+          <form class="study-jump-form" id="studyJumpForm" novalidate>
+            <label class="sr-only" for="studyJumpInput">الانتقال إلى رقم السؤال</label>
+            <input id="studyJumpInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" dir="ltr" placeholder="1-${total}" aria-describedby="studyJumpHint">
+            <button type="submit" class="study-jump-go" id="studyJumpGoBtn" aria-label="اذهب إلى السؤال المكتوب">اذهب</button>
+          </form>
+          <button type="button" class="study-nav-btn" id="studyNextBtn" aria-label="السؤال التالي" title="السؤال التالي"><span class="study-nav-label">التالي</span><span aria-hidden="true">←</span></button>
+          <span class="study-nav-sep" aria-hidden="true"></span>
+          <button type="button" class="quiz-jump-btn" id="jumpNextBtn" aria-label="الانتقال إلى أول سؤال غير مجاب" title="أول سؤال غير مجاب">${IC.chevDown2}</button>
+          <button type="button" class="quiz-jump-btn" id="jumpTopBtn" aria-label="العودة إلى أعلى الأسئلة" title="العودة للأعلى">${IC.arrowUp}</button>
+        </div>
+        <span class="sr-only" id="studyJumpHint">اكتب رقم السؤال من 1 إلى ${total} ثم اضغط «اذهب» أو Enter للانتقال إليه مباشرة</span>
+        <span class="sr-only" id="studyJumpMsg" role="status" aria-live="polite"></span>
       </div>`;
   }
 
   $('#quitBtn').onclick = leaveQuiz;
   const jumpNextBtn = $('#jumpNextBtn'), jumpTopBtn = $('#jumpTopBtn');
   if (jumpNextBtn) jumpNextBtn.onclick = jumpToNextUnanswered;
-  if (jumpTopBtn) jumpTopBtn.onclick = () => window.scrollTo({top: 0, behavior: 'auto'});
+  if (jumpTopBtn) jumpTopBtn.onclick = () => {
+    clearStudyAutoAdvance();
+    studyNavIndex = 0;
+    updateStudyNavButtons(0);
+    window.scrollTo({top: 0, behavior: 'auto'});
+  };
+  const studyPrevBtn = $('#studyPrevBtn'), studyNextBtn = $('#studyNextBtn');
+  if (studyPrevBtn) studyPrevBtn.onclick = () => stepStudyQuestion(-1);
+  if (studyNextBtn) studyNextBtn.onclick = () => stepStudyQuestion(1);
+  const studyJumpForm = $('#studyJumpForm');
+  if (studyJumpForm) studyJumpForm.onsubmit = (e) => { e.preventDefault(); submitStudyJump(); };
+  if (!exam) updateStudyNavButtons(studyNavIndex);
   $('#finishBtn').onclick = () => finish();
   wireZoom();
 
@@ -252,14 +287,147 @@ function wireZoom(){
   });
 }
 
-/* UX: with 100+ questions on one study page, jump straight to the first
+/* ---------- study-mode question navigation (UX) ----------
+   Previous/next scroll between cards, a number box jumps straight to a
+   question, and choosing an answer auto-advances after a short pause so
+   the feedback (✓/✕ + correct answer) can actually be read first. */
+let STUDY_AUTO_ADVANCE_MS = 3000;   // let (not const) so tests can shorten it
+let studyNavIndex = 0;              // last targeted question (0-based)
+let studyAutoTimer = null;
+let studyAutoFrom = -1;
+
+function clearStudyAutoAdvance(){
+  if (studyAutoTimer !== null){ clearTimeout(studyAutoTimer); studyAutoTimer = null; }
+  studyAutoFrom = -1;
+}
+function scheduleStudyAutoAdvance(i){
+  clearStudyAutoAdvance();
+  if (state.view !== 'quiz' || state.mode !== 'study') return;
+  if (i < 0 || i >= state.quiz.length - 1) return;   // last question: stay
+  studyAutoFrom = i;
+  studyAutoTimer = setTimeout(() => {
+    studyAutoTimer = null;
+    const from = studyAutoFrom;
+    studyAutoFrom = -1;
+    if (state.view !== 'quiz' || state.mode !== 'study') return;
+    if (from < 0 || state.answers[from] === undefined) return;  // reset meanwhile
+    focusStudyQuestion(from + 1);
+  }, STUDY_AUTO_ADVANCE_MS);
+}
+function clampStudyIndex(i){
+  const total = state.quiz.length;
+  if (!total) return 0;
+  return Math.min(total - 1, Math.max(0, i));
+}
+function viewportStudyIndex(){
+  const top = document.querySelector('.top'), qb = document.querySelector('.qbar');
+  const line = (top ? top.getBoundingClientRect().height : 0)
+             + (qb ? qb.getBoundingClientRect().height : 0) + 60;
+  let found = -1, nearest = -1, best = Infinity;
+  document.querySelectorAll('.q').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (!(r.height > 0)) return;                    // jsdom / unlaid-out page
+    const idx = Number(el.id.replace('q', ''));
+    if (!Number.isInteger(idx)) return;
+    if (r.top <= line && r.bottom > line) found = idx;
+    const d = Math.abs(r.top - line);
+    if (d < best){ best = d; nearest = idx; }
+  });
+  return found >= 0 ? found : nearest;
+}
+function currentStudyIndex(){
+  const fromView = viewportStudyIndex();
+  if (fromView >= 0) return fromView;
+  const active = document.activeElement;
+  const card = active && active.closest ? active.closest('.q') : null;
+  if (card && /^q\d+$/.test(card.id)) return clampStudyIndex(Number(card.id.slice(1)));
+  return clampStudyIndex(studyNavIndex);
+}
+function updateStudyNavButtons(i){
+  const total = state.quiz.length;
+  if (!total) return;
+  const cur = clampStudyIndex(i);
+  const prev = $('#studyPrevBtn'), next = $('#studyNextBtn'), input = $('#studyJumpInput');
+  if (prev) prev.disabled = cur <= 0;
+  if (next) next.disabled = cur >= total - 1;
+  if (input && document.activeElement !== input) input.value = String(cur + 1);
+}
+function focusStudyQuestion(i){
+  const t = clampStudyIndex(i);
+  studyNavIndex = t;
+  updateStudyNavButtons(t);
+  keepScroll(t);
+  focusWithoutScroll(document.getElementById('qh' + t));
+}
+function goStudyQuestion(i){
+  clearStudyAutoAdvance();          // manual navigation always wins
+  focusStudyQuestion(i);
+}
+function stepStudyQuestion(delta){
+  goStudyQuestion(currentStudyIndex() + delta);
+}
+/* With 100+ questions on one study page, jump straight to the first
    unanswered card (or to the finish button when everything is answered). */
 function jumpToNextUnanswered(){
+  clearStudyAutoAdvance();
   const i = state.quiz.findIndex((_, idx) => state.answers[idx] === undefined);
   if (i < 0){ const fb = $('#finishBtn'); if (fb) fb.focus(); return; }
-  keepScroll(i);
-  focusWithoutScroll(document.getElementById('qh' + i));
+  focusStudyQuestion(i);
 }
+function parseStudyJumpInput(raw){
+  const normalised = String(raw == null ? '' : raw).trim()
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  if (!/^\d+$/.test(normalised)) return NaN;
+  return parseInt(normalised, 10);
+}
+function submitStudyJump(){
+  const input = $('#studyJumpInput');
+  if (!input) return;
+  const msg = $('#studyJumpMsg');
+  const n = parseStudyJumpInput(input.value);
+  if (!Number.isInteger(n) || n < 1 || n > state.quiz.length){
+    input.setAttribute('aria-invalid', 'true');
+    if (typeof input.select === 'function') input.select();
+    if (msg) msg.textContent = `يرجى إدخال رقم سؤال صحيح من 1 إلى ${state.quiz.length}`;
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  if (msg) msg.textContent = `تم الانتقال إلى السؤال ${n} من ${state.quiz.length}`;
+  goStudyQuestion(n - 1);
+}
+/* Keep the dock's current-question state in sync while the student scrolls
+   freely, and let any deliberate interaction cancel a pending auto-advance
+   (the pause exists to read the feedback, never to fight the user). */
+let studyScrollRaf = 0;
+function syncStudyNavFromViewport(){
+  if (state.view !== 'quiz' || state.mode !== 'study') return;
+  const i = viewportStudyIndex();
+  if (i < 0) return;
+  if (studyAutoTimer !== null && i !== studyAutoFrom) clearStudyAutoAdvance();
+  studyNavIndex = i;
+  updateStudyNavButtons(i);
+}
+window.addEventListener('scroll', () => {
+  if (studyScrollRaf) return;
+  studyScrollRaf = requestAnimationFrame(() => { studyScrollRaf = 0; syncStudyNavFromViewport(); });
+}, {passive: true});
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target;
+  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q'))) clearStudyAutoAdvance();
+}, {passive: true});
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (t && t.closest && (t.closest('.quiz-jump') || t.closest('.q'))) clearStudyAutoAdvance();
+}, {passive: true});
+document.addEventListener('wheel', () => clearStudyAutoAdvance(), {passive: true});
+document.addEventListener('touchmove', () => clearStudyAutoAdvance(), {passive: true});
+document.addEventListener('keydown', (e) => {
+  if (studyAutoTimer === null) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)) clearStudyAutoAdvance();
+});
 
 function keepScroll(i){
   const el = document.getElementById('q'+i);
@@ -275,6 +443,7 @@ function keepScroll(i){
 /* ---------- result ---------- */
 function finish(timeExpired=false){
   if(state.view==='result')return;
+  clearStudyAutoAdvance();
   stopExamTimer();if(timeExpired)state.timeExpired=true;
   closeHistorySession(true);
   if(state.mode==='exam'&&!state.examRecorded){

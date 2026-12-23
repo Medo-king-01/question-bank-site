@@ -77,6 +77,7 @@ function openCourse(id){
   render();window.scrollTo(0,0);focusWithoutScroll($('#courseTitle'));
 }
 function leaveQuiz(){
+  clearStudyAutoAdvance();
   const id = state.course?.id;
   const special = Object.hasOwn(SPECIAL_COURSES, id) ? SPECIAL_COURSES[id] : null;
   if (!special){ openCourse(id); return; }
@@ -389,7 +390,7 @@ function renderCourse(){
       <button class="primary" id="startBtn" ${nSel?'':'disabled'}>ابدأ الحل (${state.mode==='exam' && state.examCount!=='all'?Math.min(Number(state.examCount),nSel):nSel} سؤال)</button>
       ${best !== undefined ?`<span style="color:var(--ink-soft);font-size:13.5px">أفضل نتيجة: ${best}%</span>`:''}
     </div>
-    <p class="kbd-hint">اختصارات لوحة المفاتيح داخل الاختبار: الأرقام (١–٤) للاختيار · الأسهم ↑↓ للتنقل بين الاختيارات · Enter لإظهار الإجابة في وضع التدريب</p>
+    <p class="kbd-hint">اختصارات لوحة المفاتيح داخل الاختبار: الأرقام (١–٤) للاختيار · الأسهم ↑↓ للتنقل بين الاختيارات · Enter لإظهار الإجابة في وضع التدريب · شريط التنقل أسفل الشاشة للسابق والتالي وكتابة رقم السؤال</p>
   </div>`;
 
   const searchInput = $('#courseSearch');

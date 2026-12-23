@@ -105,6 +105,8 @@ export function boot({ seed = {}, storage = null } = {}) {
       get DATA(){ return DATA; },
       esc, formatRemaining, finish, goHome, render, renderQuiz,
       startExamTimer, stopExamTimer, store, openCourse, startQuiz, dropSession,
+      getStudyAutoAdvanceMs: () => STUDY_AUTO_ADVANCE_MS,
+      setStudyAutoAdvanceMs: (ms) => { STUDY_AUTO_ADVANCE_MS = ms; },
       renderAnalytics, computeAnalytics, loadHistory, saveHistory,
       recordHistoryAttempt, openHistorySession, closeHistorySession,
       updateHistorySession, weakSections, hardestQuestions, unansweredQuestions,
@@ -142,6 +144,7 @@ function extractScript(html) {
  * ------------------------------------------------------------------ */
 const API_NAMES = ['state', 'DATA', 'esc', 'formatRemaining', 'finish', 'goHome',
   'render', 'renderQuiz', 'startExamTimer', 'stopExamTimer', 'store',
+  'getStudyAutoAdvanceMs', 'setStudyAutoAdvanceMs',
   'openCourse', 'startQuiz', 'dropSession', 'renderAnalytics', 'computeAnalytics',
   'loadHistory', 'saveHistory', 'recordHistoryAttempt', 'openHistorySession',
   'closeHistorySession', 'updateHistorySession', 'weakSections', 'hardestQuestions',

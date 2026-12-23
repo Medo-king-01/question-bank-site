@@ -94,6 +94,73 @@ group('STUDY MODE · instant feedback', () => {
     assert(topArg && topArg.top === 0, 'top button did not request scroll to top');
   });
 
+  it('prev/next dock buttons scroll between questions in sequence', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    const prev = document.getElementById('studyPrevBtn');
+    const next = document.getElementById('studyNextBtn');
+    assert(prev && next, 'study prev/next buttons missing');
+    eq(prev.disabled, true, 'prev should start disabled on the first question');
+    next.click();
+    eq(document.activeElement && document.activeElement.id, 'qh1', 'next did not move to question 2');
+    next.click();
+    eq(document.activeElement && document.activeElement.id, 'qh2', 'next did not move to question 3');
+    prev.click();
+    eq(document.activeElement && document.activeElement.id, 'qh1', 'prev did not move back to question 2');
+  });
+
+  it('question-number box jumps straight to the typed question (incl. Arabic-Indic digits)', () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    startQuizByClick(document);
+    const input = document.getElementById('studyJumpInput');
+    const form = document.getElementById('studyJumpForm');
+    assert(input && form, 'question-number box missing');
+    const jump = (value) => {
+      input.value = value;
+      form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    };
+    jump('5');
+    eq(document.activeElement && document.activeElement.id, 'qh4', 'did not jump to question 5');
+    jump('٣');
+    eq(document.activeElement && document.activeElement.id, 'qh2', 'Arabic-Indic digit did not jump to question 3');
+    const before = document.activeElement;
+    jump('9999');
+    eq(input.getAttribute('aria-invalid'), 'true', 'out-of-range number not marked invalid');
+    includes(document.getElementById('studyJumpMsg').textContent, 'من 1 إلى', 'invalid-range announcement');
+    eq(document.activeElement, before, 'invalid jump moved focus');
+  });
+
+  it('auto-advances to the next question a few seconds after answering in study mode', async () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    ev(window, 'setStudyAutoAdvanceMs(60)');
+    startQuizByClick(document);
+    clickOption(document, 0, 0);
+    const focused = document.activeElement;
+    assert(focused && focused.dataset && focused.dataset.q === '0',
+      'focus left the answered question immediately instead of letting the eye check the feedback');
+    await new Promise(resolve => setTimeout(resolve, 220));
+    eq(document.activeElement && document.activeElement.id, 'qh1',
+      'did not auto-advance to the next question after the pause');
+  });
+
+  it('manual navigation cancels the pending auto-advance', async () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    ev(window, 'setStudyAutoAdvanceMs(60)');
+    startQuizByClick(document);
+    clickOption(document, 0, 0);
+    const next = document.getElementById('studyNextBtn');
+    next.click();
+    next.click();   // user takes control and lands on question 3
+    eq(document.activeElement && document.activeElement.id, 'qh2', 'manual next did not land on question 3');
+    await new Promise(resolve => setTimeout(resolve, 220));
+    eq(document.activeElement && document.activeElement.id, 'qh2',
+      'cancelled auto-advance still fired and yanked focus back');
+  });
+
   it('increments the wrong counter in the top bar', () => {
     const { document, window } = boot();
     openCourseReady(document, window);
@@ -203,6 +270,19 @@ group('EXAM MODE · answers hidden until the end', () => {
     ev(window, 'finish()'); // nothing answered -> 0%
     const best = JSON.parse(window.localStorage.getItem('qb.best'));
     eq(best.db, 95, 'worse score overwrote the best score');
+  });
+
+  it('study dock and auto-advance do not leak into exam mode', async () => {
+    const { document, window } = boot();
+    openCourseReady(document, window);
+    ev(window, 'setStudyAutoAdvanceMs(60)');
+    setMode(document, 'exam');
+    startQuizByClick(document);
+    eq(document.querySelector('.quiz-jump'), null, 'study navigation dock rendered in exam mode');
+    eq(document.getElementById('studyJumpInput'), null, 'question-number box rendered in exam mode');
+    clickOption(document, 0, 0);
+    await new Promise(resolve => setTimeout(resolve, 220));
+    eq(ev(window, 'state.idx'), 0, 'exam auto-advanced after answering');
   });
 });
 

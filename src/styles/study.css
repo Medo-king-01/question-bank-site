@@ -53,7 +53,7 @@
 .pill.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
 .pill.bad{color:var(--bad-text);border-color:color-mix(in srgb,var(--bad) 30%,var(--line))}
 
-.qlist{display:flex;flex-direction:column;gap:18px;max-width:920px;margin:0 auto;padding:24px 0 90px}
+.qlist{display:flex;flex-direction:column;gap:18px;max-width:920px;margin:0 auto;padding:24px 0 112px}
 .q{
   background:var(--card);border:1px solid var(--line-soft);border-radius:22px;padding:clamp(20px,3vw,30px);
   box-shadow:var(--shadow-sm);scroll-margin-top:calc(var(--topH) + var(--qbarH) + 14px)
@@ -118,9 +118,27 @@ body.lightbox-open{overflow:hidden}
 }
 .mini:hover{color:var(--accent-text);border-color:var(--accent-text)}
 
-/* exam nav */
-.quiz-jump{position:fixed;inset-inline-end:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:45;display:flex;flex-direction:column;gap:8px}
-.quiz-jump-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-sm)}
+/* exam nav + study navigation dock */
+.quiz-jump{position:fixed;inset-inline:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:45;display:flex;justify-content:center;padding-inline:12px;pointer-events:none}
+.study-nav{pointer-events:auto;display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:8px;box-shadow:var(--shadow)}
+.study-nav-btn{min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.study-nav-btn:hover:not(:disabled){border-color:var(--accent-text);color:var(--accent-text)}
+.study-nav-btn:disabled{opacity:.45;cursor:not-allowed}
+.study-nav-btn:focus-visible,.study-jump-go:focus-visible,#studyJumpInput:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.study-jump-form{display:flex;align-items:center;gap:6px}
+#studyJumpInput{width:76px;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;font-size:15px;text-align:center;padding:0 10px}
+#studyJumpInput[aria-invalid="true"]{border-color:var(--bad)}
+.study-jump-go{min-height:48px;padding:0 15px;border-radius:999px;border:none;background:var(--accent-fill);color:var(--ink-on-accent);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.study-jump-go:hover{background:var(--accent-hover)}
+.study-nav-sep{width:1px;height:28px;background:var(--line);flex:none}
+@media (max-width:560px){
+  .study-nav{gap:6px;padding:6px}
+  .study-nav-btn{padding:0 12px}
+  .study-nav-label{display:none}
+  #studyJumpInput{width:62px}
+  .study-jump-go{padding:0 11px}
+}
+.quiz-jump-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-sm);flex:none}
 .quiz-jump-btn:hover{border-color:var(--accent)}
 .quiz-jump-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .exam-card{max-width:900px;margin:0 auto;padding:24px 0 40px}
