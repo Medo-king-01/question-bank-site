@@ -1124,7 +1124,6 @@ bdi.ltr-run{display:inline;direction:ltr;unicode-bidi:isolate;font:inherit;overf
   text-decoration:none;text-align:center
 }
 .support-notice-link:hover{filter:brightness(1.06)}
-.support-notice-never{grid-column:1/-1;justify-self:start}
 .support-notice-close{
   min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;
   background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer
@@ -1850,7 +1849,6 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
   <p class="support-notice-message">إذا وجدت أن الموقع مفيد لك، وأردت شكر المطوّر، يسعدني متابعتك على المنصة التالية — وشكرًا لك!</p>
   <a id="supportNoticeLink" class="support-notice-link" href="#" target="_blank" rel="noopener noreferrer"></a>
   <button id="supportNoticeClose" class="support-notice-close" type="button" aria-label="ذكرني لاحقًا">لاحقًا</button>
-  <button id="supportNoticeNever" class="support-notice-close support-notice-never" type="button" aria-label="لا تُظهر هذا التنبيه مجددًا">لا تُظهر مجددًا</button>
 </aside>
 
 <script>
@@ -5377,7 +5375,6 @@ document.addEventListener('keydown', e => {
 
 /* ---------- periodic in-app support reminder ---------- */
 const SUPPORT_NUDGE_KEY = 'qb.supportNudge.remaining.v1';
-const SUPPORT_NUDGE_DISMISSED_KEY = 'qb.supportNudge.dismissed.v1';
 const SUPPORT_NUDGE_INTERVAL = 10 * 60 * 1000;
 const supportNudgeNotice = document.getElementById('supportNotice');
 const supportNudgeLink = document.getElementById('supportNoticeLink');
@@ -5396,7 +5393,7 @@ let supportNudgeTimer = null;
 let supportNudgeStartedAt = 0;
 /* JSDOM boots many disposable page instances in tests; don't leave long-lived
    reminder timers in those windows. This guard has no effect in browsers. */
-const supportNudgeEnabled = !/jsdom/i.test(navigator.userAgent || '') && store.get(SUPPORT_NUDGE_DISMISSED_KEY, null) !== true;
+const supportNudgeEnabled = !/jsdom/i.test(navigator.userAgent || '');
 
 function pauseSupportNudge(){
   if (supportNudgeTimer === null) return;
@@ -5454,13 +5451,6 @@ function syncSupportNudge(){
   supportNudgeTimer = setTimeout(showSupportNudge, supportNudgeRemaining);
 }
 if (supportNudgeClose) supportNudgeClose.onclick = resetSupportNudge;
-const supportNudgeNever = document.getElementById('supportNoticeNever');
-if (supportNudgeNever) supportNudgeNever.onclick = () => {
-  /* Permanent dismissal (F12), persisted apart from the snooze timer. */
-  store.set(SUPPORT_NUDGE_DISMISSED_KEY, true);
-  if (supportNudgeTimer !== null){ clearTimeout(supportNudgeTimer); supportNudgeTimer = null; }
-  if (supportNudgeNotice){ supportNudgeNotice.hidden = true; supportNudgeNotice.classList.remove('show'); }
-};
 if (supportNudgeLink) supportNudgeLink.onclick = resetSupportNudge;
 document.addEventListener('visibilitychange', syncSupportNudge);
 window.addEventListener('pagehide', pauseSupportNudge);

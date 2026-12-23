@@ -970,14 +970,12 @@ group('PWA·connection', () => {
     assert(offenders.length === 0, 'dark-mode contrast failures: ' + offenders.join(' | '));
   });
 
-  test('support nudge permanent dismissal persists (F12)', async () => {
+  test('support nudge has no permanent-dismiss button, only the snooze close (owner request)', async () => {
     const dom = await bootDom();
     const { window } = dom;
-    const btn = window.document.getElementById('supportNoticeNever');
-    assert(btn, 'permanent-dismiss button missing');
-    btn.click();
-    eq(JSON.parse(window.localStorage.getItem('qb.supportNudge.dismissed.v1')), true,
-      'dismissal was not persisted');
+    eq(window.document.getElementById('supportNoticeNever'), null,
+      'the do-not-show-again button was removed by owner request');
+    assert(window.document.getElementById('supportNoticeClose'), 'snooze close button missing');
     dom.window.close();
   });
 

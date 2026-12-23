@@ -78,7 +78,6 @@ document.addEventListener('keydown', e => {
 
 /* ---------- periodic in-app support reminder ---------- */
 const SUPPORT_NUDGE_KEY = 'qb.supportNudge.remaining.v1';
-const SUPPORT_NUDGE_DISMISSED_KEY = 'qb.supportNudge.dismissed.v1';
 const SUPPORT_NUDGE_INTERVAL = 10 * 60 * 1000;
 const supportNudgeNotice = document.getElementById('supportNotice');
 const supportNudgeLink = document.getElementById('supportNoticeLink');
@@ -97,7 +96,7 @@ let supportNudgeTimer = null;
 let supportNudgeStartedAt = 0;
 /* JSDOM boots many disposable page instances in tests; don't leave long-lived
    reminder timers in those windows. This guard has no effect in browsers. */
-const supportNudgeEnabled = !/jsdom/i.test(navigator.userAgent || '') && store.get(SUPPORT_NUDGE_DISMISSED_KEY, null) !== true;
+const supportNudgeEnabled = !/jsdom/i.test(navigator.userAgent || '');
 
 function pauseSupportNudge(){
   if (supportNudgeTimer === null) return;
@@ -155,13 +154,6 @@ function syncSupportNudge(){
   supportNudgeTimer = setTimeout(showSupportNudge, supportNudgeRemaining);
 }
 if (supportNudgeClose) supportNudgeClose.onclick = resetSupportNudge;
-const supportNudgeNever = document.getElementById('supportNoticeNever');
-if (supportNudgeNever) supportNudgeNever.onclick = () => {
-  /* Permanent dismissal (F12), persisted apart from the snooze timer. */
-  store.set(SUPPORT_NUDGE_DISMISSED_KEY, true);
-  if (supportNudgeTimer !== null){ clearTimeout(supportNudgeTimer); supportNudgeTimer = null; }
-  if (supportNudgeNotice){ supportNudgeNotice.hidden = true; supportNudgeNotice.classList.remove('show'); }
-};
 if (supportNudgeLink) supportNudgeLink.onclick = resetSupportNudge;
 document.addEventListener('visibilitychange', syncSupportNudge);
 window.addEventListener('pagehide', pauseSupportNudge);
