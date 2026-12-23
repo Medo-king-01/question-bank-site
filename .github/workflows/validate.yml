@@ -3,12 +3,12 @@ name: Validate question bank
 on:
   pull_request:
     paths:
-      - "question-bank-site/**"
+      - "**"
       - ".github/workflows/validate.yml"
   push:
     branches: [main]
     paths:
-      - "question-bank-site/**"
+      - "**"
       - ".github/workflows/validate.yml"
 
 permissions:
@@ -22,40 +22,38 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # jsdom 31 requires Node >= 22.22.2 (it uses zstd via undici), so the
-          # old "20" pin made the whole suite fail at import time.
-          node-version: "22"
+          # jsdom 31 requires Node >= 22.22.2 (it uses zstd via undici).
+          # .nvmrc pins the exact floor instead of a floating "22".
+          node-version-file: ".nvmrc"
 
       - name: Audit question data
-        working-directory: question-bank-site
         run: python3 scripts/extract/audit.py --strict
 
       - name: Validate modular source and bank schema
-        working-directory: question-bank-site
         run: python3 -m unittest discover -s tests -p 'test_build.py'
 
       - name: Rebuild the standalone website
-        working-directory: question-bank-site
         run: python3 scripts/build_site.py
 
       - name: Verify generated index is committed
-        run: git diff --exit-code -- question-bank-site/index.html
+        run: git diff --exit-code -- index.html
 
       - name: Check embedded JavaScript syntax
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          html = Path("question-bank-site/index.html").read_text(encoding="utf-8")
-          start = html.find("<script>")
+          html = Path("index.html").read_text(encoding="utf-8")
+          # Locate the bundle by its build marker: the <head> theme-init
+          # script legitimately precedes it (F7), so "first <script>" is wrong.
+          start = html.find("/* ===== JavaScript source:")
           end = html.rfind("</script>")
           if start < 0 or end <= start:
               raise SystemExit("Could not locate the website script")
-          Path("/tmp/question-bank-site.js").write_text(html[start + 8:end], encoding="utf-8")
+          Path("/tmp/question-bank-site.js").write_text(html[start:end], encoding="utf-8")
           PY
           node --check /tmp/question-bank-site.js
 
       - name: Verify modular source structure
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           import re, sys
@@ -65,9 +63,13 @@ jobs:
           problems = []
           if template.count("__CSS_BUNDLE__") != 1 or template.count("__JS_BUNDLE__") != 1:
               problems.append("template must have one CSS and one JS bundle placeholder")
-          for tag in ("style", "script"):
-              if template.count("<%s>" % tag) != 1 or template.count("</%s>" % tag) != 1:
-                  problems.append("template must contain one inline %s bundle slot" % tag)
+          if template.count("<style>") != 1 or template.count("</style>") != 1:
+              problems.append("template must contain one inline style bundle slot")
+          # Two script tags by design: <head> theme-init (F7) + one bundle slot.
+          if template.count("<script>") != 2 or template.count("</script>") != 2:
+              problems.append("template must contain the theme-init script and one JS bundle slot")
+          elif template.index("qb.theme") > template.index("__CSS_BUNDLE__"):
+              problems.append("theme-init script must precede the CSS bundle")
           css_files = sorted(Path("src/styles").glob("*.css"))
           js_files = sorted(Path("src/js").glob("*.js"))
           if not css_files or not js_files:
@@ -85,18 +87,12 @@ jobs:
           print("modular source structure OK")
           PY
 
+      # npm ci installs exactly the locked jsdom (31.3.0) instead of resolving
+      # a second, different version than local development uses.
       - name: Install test tooling (jsdom only; the site itself has no deps)
-        working-directory: question-bank-site
-        run: npm install --no-save --no-audit --no-fund jsdom@31.0.0
-
-      - name: Install screenshot tooling (Pillow; only paints the evidence PNGs)
-        # tests/render.test.mjs runs scripts/render_home_layout.py, which needs
-        # Pillow to write docs/screenshots. Without it the render tests would
-        # fail for an environment reason rather than a layout reason.
-        run: python3 -m pip install --disable-pip-version-check --quiet pillow
+        run: npm ci --no-audit --no-fund
 
       - name: Run behavioural tests
-        working-directory: question-bank-site
         run: node tests/run.mjs
 
   mutants:
@@ -107,18 +103,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          # jsdom 31 requires Node >= 22.22.2 (it uses zstd via undici), so the
-          # old "20" pin made the whole suite fail at import time.
-          node-version: "22"
+          # jsdom 31 requires Node >= 22.22.2 (it uses zstd via undici).
+          node-version-file: ".nvmrc"
       - name: Install test tooling
-        working-directory: question-bank-site
-        run: npm install --no-save --no-audit --no-fund jsdom@31.0.0
-      - name: Install screenshot tooling (Pillow)
-        # Must be present here too: a mutation is only "caught" if the suite
-        # fails because of the mutated code, not because a tool was missing.
-        run: python3 -m pip install --disable-pip-version-check --quiet pillow
+        run: npm ci --no-audit --no-fund
       - name: Mutation check - a broken esc() must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -138,7 +127,6 @@ jobs:
           grep -c "✗" /tmp/mutant.log || true
 
       - name: Mutation check - a broken analytics total must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -157,7 +145,6 @@ jobs:
           echo "OK - the suite caught the wrong analytics formula."
 
       - name: Mutation check - a flat mastery curve must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -177,7 +164,6 @@ jobs:
 
       - name: Verify PWA files ship next to index.html
         run: |
-          cd question-bank-site
           test -f manifest.json || { echo "manifest.json missing from the site root"; exit 1; }
           test -f sw.js        || { echo "sw.js missing from the site root"; exit 1; }
           python3 - <<'EOF'
@@ -193,7 +179,6 @@ jobs:
 
       - name: Mutation check - a broken offline shell must fail the suite
         run: |
-          cd question-bank-site
           python3 scripts/build_site.py
           cp src/pwa/sw.js /tmp/sw.bak
           # break the offline fallback: navigations no longer consult the cache
@@ -212,7 +197,6 @@ jobs:
           python3 scripts/build_site.py
 
       - name: Mutation check - caching an error page as the shell must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -231,7 +215,6 @@ jobs:
           echo "OK - the suite caught the unsafe shell caching."
 
       - name: Mutation check - retiring level 5 must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -250,7 +233,6 @@ jobs:
           echo "OK - the suite caught the retired level-5 question."
 
       - name: Mutation check - an un-awaited cache write must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -270,7 +252,6 @@ jobs:
           echo "OK - the suite caught the un-awaited write."
 
       - name: Mutation check - caching a response with no Content-Type must fail
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -289,7 +270,6 @@ jobs:
           echo "OK - the suite caught the unverifiable cache entry."
 
       - name: Mutation check - a late waitUntil must fail the suite
-        working-directory: question-bank-site
         run: |
           # The buggy form is kept in a file: inlining it here breaks YAML
           # (the arrow functions inside the heredoc confuse the parser).
@@ -303,7 +283,6 @@ jobs:
           echo "OK - the suite caught the late waitUntil()."
 
       - name: Mutation check - a bank-wide search must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -322,7 +301,6 @@ jobs:
           echo "OK - the suite caught the scope leak."
 
       - name: Mutation check - an unreadable dark-mode answer chip must fail
-        working-directory: question-bank-site
         run: |
           python3 scripts/mutations/dark_chip_contrast.py
           python3 scripts/build_site.py
@@ -334,7 +312,6 @@ jobs:
           echo "OK - the suite caught the contrast regression."
 
       - name: Mutation check - a non-native course card must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 scripts/mutations/course_card_space_key.py
           python3 scripts/build_site.py
@@ -346,7 +323,6 @@ jobs:
           echo "OK - the suite caught the non-native course card."
 
       - name: Mutation check - a dead timer must fail the suite
-        working-directory: question-bank-site
         run: |
           python3 - <<'PY'
           from pathlib import Path
