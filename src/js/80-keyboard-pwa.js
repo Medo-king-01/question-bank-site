@@ -258,7 +258,8 @@ window.addEventListener('pageshow', syncSupportNudge);
 (function initFooterReveal(){
   const foot = document.querySelector('.foot');
   if(!foot) return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  /* jsdom and some embedded webviews expose no matchMedia: reveal plainly. */
+  if(!window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if(!('IntersectionObserver' in window)) return;
   foot.classList.add('foot-pending');
   const io = new IntersectionObserver((entries) => {

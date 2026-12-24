@@ -361,6 +361,167 @@ function wireZoom(){
   });
 }
 
+/* ---------- printable course sheet ----------
+   Printing is deliberately independent from quiz state: the sheet is built on
+   demand, appended for the print pass only, and removed afterwards. It shows no
+   answer marks, feedback or notes, so the paper copy is clean and can be solved
+   by hand. Question figures are embedded as data URIs and print with the sheet.
+   The owner's name is a repeating, low-opacity watermark and the site link is a
+   real clickable anchor, which the browser's "Save as PDF" keeps as a PDF link
+   annotation. No PDF library is involved (it could not shape Arabic text
+   properly anyway). */
+const PRINT_SITE_URL = 'https://medo-king-01.github.io/question-bank-site/';
+const PRINT_SITE_LABEL = 'medo-king-01.github.io/question-bank-site';
+const PRINT_WATERMARK = 'medo king';
+/* Options short enough to pair in two columns save a lot of paper without
+   wrapping into an unreadable grid. Longer choices stay full width. */
+const PRINT_TWO_COL_MAX = 36;
+let printSheetOriginalTitle = null;
+let printSheetListeners = null;
+
+/* Chromium hides its own page header/footer (date, page URL, page number) when
+   the @page margin is zero, which is the only way a page can suppress the
+   proxy/preview URL the browser would otherwise stamp on every sheet. WebKit
+   and Gecko do not behave the same way, so they keep normal page margins and
+   the on-screen hint asks the student to untick "Headers and footers". */
+function chromiumPrintEngine(){
+  const ua = navigator.userAgent || '';
+  if (/Firefox|FxiOS|CriOS|EdgiOS|OPiOS/.test(ua)) return false;
+  return /Chrome\/|Chromium\/|Edg\/|EdgA\/|OPR\/|SamsungBrowser\//.test(ua);
+}
+
+function printSheetHTML(course){
+  let n = 0;
+  const total = totalQ(course);
+  const mcqTotal = course.sections.filter(s => s.type === 'mcq')
+    .reduce((sum, s) => sum + s.items.length, 0);
+  /* Counted, not guessed: the header states how many figures travel with the
+     printed copy, so a missing-image PDF is immediately visible as wrong. */
+  const figTotal = course.sections.reduce((sum, s) =>
+    sum + s.items.filter(it => it.fig && FIGS[it.fig]).length, 0);
+  const sections = course.sections.map(section => {
+    const questions = section.items.map(item => {
+      n++;
+      const opts = item.opts.map((opt, j) => {
+        /* True/false options already read "صح / خطأ"; letters would repeat it. */
+        const key = item.secType === 'tf' ? ''
+          : `<b class="prt-key">${esc(LETTERS[j] || String(j + 1))}</b>`;
+        return `<li class="prt-opt"><span class="prt-box" aria-hidden="true"></span>${key}<span>${esc(opt)}</span></li>`;
+      }).join('');
+      const fig = item.fig && FIGS[item.fig]
+        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}" loading="eager" decoding="sync"><figcaption>شكل السؤال ${n}</figcaption></figure>`
+        : '';
+      const twoColumns = item.opts.every(opt => String(opt).length <= PRINT_TWO_COL_MAX);
+      return `<article class="prt-q">
+        <div class="prt-stem"><span class="prt-no" aria-hidden="true">${n}</span><p>${esc(item.q)}</p></div>
+        ${fig}
+        <ul class="prt-opts${twoColumns ? ' two' : ''}" aria-label="اختيارات السؤال ${n}">${opts}</ul>
+      </article>`;
+    }).join('');
+    return `<section class="prt-section">
+      <h2 class="prt-sec"><span>${esc(section.title)}</span><small>${esc(course.title)} · ${section.type === 'tf' ? 'صح / خطأ' : 'اختيار من متعدد'} · ${section.items.length} سؤال</small></h2>
+      <div class="prt-qs">${questions}</div>
+    </section>`;
+  }).join('');
+  return `<div class="prt-watermark" aria-hidden="true">${`<span>${PRINT_WATERMARK}</span>`.repeat(9)}</div>
+    <header class="prt-head">
+      <div class="prt-topline">
+        <p class="prt-brand">بنك الأسئلة التفاعلي — نسخة للطباعة</p>
+        <p class="prt-site">الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
+      </div>
+      <h1>${esc(course.title)}</h1>
+      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · ${mcqTotal} اختيار من متعدد · ${total - mcqTotal} صح/خطأ${figTotal ? ` · ${figTotal} شكلًا مطبوعًا` : ''}</p>
+      <p class="prt-hint">ضع علامة داخل المربع أمام الاختيار الذي تراه صحيحًا — النسخة بدون إجابات.</p>
+    </header>
+    ${sections}
+    <footer class="prt-end">
+      <p><b>${PRINT_WATERMARK}</b> — بنك الأسئلة التفاعلي</p>
+      <p>رابط الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
+    </footer>`;
+}
+
+/* Figures are data URIs, but an image the browser has never decoded can still
+   be blank the instant window.print() runs. Opening a course warms its figures
+   while the student reads the setup screen. */
+function warmCourseFigures(course){
+  if (!course || typeof Image !== 'function') return;
+  const sources = new Set();
+  course.sections.forEach(section => section.items.forEach(item => {
+    if (item.fig && FIGS[item.fig]) sources.add(FIGS[item.fig]);
+  }));
+  sources.forEach(src => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  });
+}
+
+/* Print only once the sheet's figures are decoded; a stalled decode must never
+   keep the dialog shut, so a short timeout opens it regardless. */
+function whenPrintImagesReady(sheet, done){
+  const waiting = Array.from(sheet.querySelectorAll('.prt-fig img'))
+    .filter(img => typeof img.decode === 'function' && !img.complete);
+  if (!waiting.length){ done(); return; }
+  let opened = false;
+  const open = () => { if (opened) return; opened = true; done(); };
+  const guard = setTimeout(open, 1200);
+  Promise.all(waiting.map(img => img.decode().catch(() => {})))
+    .then(() => { clearTimeout(guard); requestAnimationFrame(() => requestAnimationFrame(open)); })
+    .catch(() => { clearTimeout(guard); open(); });
+}
+
+function closePrintSheet(restoreTitle = true){
+  const sheet = document.getElementById('printSheet');
+  if (sheet) sheet.remove();
+  document.body.classList.remove('printing-course');
+  document.body.classList.remove('print-zero-margin');
+  const pageStyle = document.getElementById('printPageStyle');
+  if (pageStyle) pageStyle.remove();
+  if (printSheetListeners){
+    window.removeEventListener('afterprint', printSheetListeners.after);
+    window.removeEventListener('focus', printSheetListeners.refocus);
+    printSheetListeners = null;
+  }
+  if (restoreTitle && printSheetOriginalTitle !== null) document.title = printSheetOriginalTitle;
+  printSheetOriginalTitle = null;
+}
+
+function printCourse(course){
+  if (!course || typeof course.id !== 'string' || !totalQ(course)) return;
+  closePrintSheet();
+  const sheet = document.createElement('div');
+  sheet.className = 'print-sheet';
+  sheet.id = 'printSheet';
+  sheet.innerHTML = printSheetHTML(course);
+  document.body.appendChild(sheet);
+  document.body.classList.add('printing-course');
+  if (chromiumPrintEngine()){
+    /* Zero page margin + cloned padding keeps real margins on every page
+       while removing the browser-stamped URL/footer entirely. */
+    document.body.classList.add('print-zero-margin');
+    const pageStyle = document.createElement('style');
+    pageStyle.id = 'printPageStyle';
+    pageStyle.textContent = '@page{size:A4;margin:0}';
+    document.head.appendChild(pageStyle);
+  }
+  printSheetOriginalTitle = document.title;
+  /* Chrome and Firefox use document.title as the suggested PDF file name. */
+  document.title = `${course.title} — أسئلة للطباعة`;
+  /* Most engines fire afterprint when the dialog closes; the refocus path
+     covers mobile/Safari. The short guard ignores a stray focus from the
+     click itself so a sheet can never be removed before the dialog reads it. */
+  const startedAt = Date.now();
+  const after = () => closePrintSheet();
+  const refocus = () => { if (Date.now() - startedAt >= 400) closePrintSheet(); };
+  printSheetListeners = {after, refocus};
+  window.addEventListener('afterprint', after);
+  window.addEventListener('focus', refocus);
+  whenPrintImagesReady(sheet, () => {
+    try{ window.print(); }
+    catch(err){ closePrintSheet(); }
+  });
+}
+
 /* Study navigation dock + auto-advance after answering. */
 let STUDY_AUTO_ADVANCE_MS = 2000;   // let (not const) so tests can shorten it
 let STUDY_CORRECT_ADVANCE_MS = 1000;  // correct-answer pause (tests shorten it too)

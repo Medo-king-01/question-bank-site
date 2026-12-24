@@ -167,6 +167,7 @@
 }
 /* Paper copy of the current question list: no chrome, no motion, no ink waste. */
 @media print{
+  @page{size:A4;margin:13mm 11mm}
   .top,.foot,.pwa-toast,.support-notice,.skip-link,.qbar,.q-actions,.zoombar,.quiz-jump,.finish-confirm,.pr-controls,.pr-shortcuts{display:none!important}
   body{background:#fff!important;color:#000!important}
   body::before,body::after{display:none!important}
@@ -174,4 +175,53 @@
   .q,.opt,.rev-item,.course-card{break-inside:avoid;box-shadow:none}
   .opt{border:1px solid #999;background:#fff;color:#000}
   a{color:#000;text-decoration:none}
+
+  /* Course-wide question sheet (print the course without starting a quiz). */
+  .print-sheet{display:block!important;position:relative;z-index:1;color:#000;font-size:10.5pt;line-height:1.7}
+  body.printing-course #app,body.printing-course .top,body.printing-course .foot{display:none!important}
+  /* Chromium: @page margin 0 (injected at print time) hides the browser's own
+     URL/footer; clone padding restores the margins on every printed page. */
+  body.print-zero-margin .print-sheet{padding:13mm 11mm;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+  /* Owner watermark: fixed to the page box, so print engines repeat it on
+     every sheet. Purely text, never an image, and too light to hurt reading. */
+  .prt-watermark{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .prt-watermark span{position:absolute;font-size:31pt;font-weight:900;letter-spacing:.06em;white-space:nowrap;color:#000;opacity:.08;transform:rotate(-28deg)}
+  .prt-watermark span:nth-child(1){top:7%;left:4%}
+  .prt-watermark span:nth-child(2){top:7%;left:40%}
+  .prt-watermark span:nth-child(3){top:7%;left:76%}
+  .prt-watermark span:nth-child(4){top:36%;left:1%}
+  .prt-watermark span:nth-child(5){top:36%;left:37%}
+  .prt-watermark span:nth-child(6){top:36%;left:73%}
+  .prt-watermark span:nth-child(7){top:65%;left:8%}
+  .prt-watermark span:nth-child(8){top:65%;left:44%}
+  .prt-watermark span:nth-child(9){top:65%;left:80%}
+
+  .prt-head{border-bottom:2px solid #000;padding-bottom:4.5mm;margin-bottom:6mm;break-after:avoid;page-break-after:avoid}
+  .prt-topline{display:flex;justify-content:space-between;align-items:baseline;gap:4mm;flex-wrap:wrap}
+  .prt-brand{font-size:9pt;font-weight:800;margin:0}
+  .prt-site{font-size:8.5pt;margin:0;color:#333}
+  .prt-site a,.prt-end a{color:#000;text-decoration:underline}
+  .prt-head h1{font-size:20pt;margin:2.5mm 0 1.5mm;line-height:1.35}
+  .prt-meta{font-size:10pt;margin:0}
+  .prt-hint{font-size:9pt;margin:2mm 0 0;color:#222}
+  .prt-section{margin:0 0 7mm}
+  .prt-section + .prt-section{margin-top:8mm}
+  .prt-sec{display:flex;justify-content:space-between;align-items:baseline;gap:4mm;font-size:12.5pt;margin:0 0 3mm;padding-bottom:1.5mm;border-bottom:1px solid #999;break-after:avoid;page-break-after:avoid}
+  .prt-sec small{font-size:8.5pt;font-weight:600;text-align:left}
+  .prt-q{break-inside:avoid;page-break-inside:avoid;margin:0 0 4mm;padding-bottom:3.5mm;border-bottom:1px solid #dcdcdc}
+  .prt-q:last-child{border-bottom:0;padding-bottom:0}
+  .prt-stem{display:flex;gap:2.5mm;align-items:flex-start}
+  .prt-stem p{margin:0;font-weight:700}
+  .prt-no{flex:none;min-width:7mm;font-weight:900;font-variant-numeric:tabular-nums}
+  .prt-fig{margin:3mm 0;text-align:center;break-inside:avoid;page-break-inside:avoid}
+  .prt-fig img{display:block;max-width:100%;max-height:70mm;margin:0 auto;padding:1mm;border:1px solid #999;background:#fff}
+  .prt-fig figcaption{font-size:8pt;color:#333;margin-top:1mm}
+  .prt-opts{list-style:none;margin:2mm 0 0;padding:0;padding-inline-start:9.5mm}
+  .prt-opts.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7mm}
+  .prt-opt{display:flex;gap:2mm;align-items:flex-start;margin:0 0 1.2mm}
+  .prt-box{flex:none;width:3.4mm;height:3.4mm;border:1px solid #000;margin-top:1.6mm}
+  .prt-key{flex:none;min-width:4mm;font-weight:800}
+  .prt-end{font-size:9pt;text-align:center;border-top:1px solid #999;margin-top:8mm;padding-top:2.5mm}
+  .prt-end p{margin:0 0 1mm}
 }
