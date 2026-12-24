@@ -1014,6 +1014,7 @@ group('PWA·payload', () => {
     /* og:image/twitter:image are <meta> tags for link scrapers, never fetched
        by the app itself, so the site's own Pages URL is allowed here. */
     const allowed = (u) => u.startsWith('http://www.w3.org/') || u.startsWith('https://wa.me') ||
+      u === 'https://medo-king-01.github.io/question-bank-site/' ||
       u === 'https://medo-king-01.github.io/question-bank-site/src/pwa/og-image.png' ||
       u.startsWith('https://www.youtube.com/@Kodo_Medo') || u.startsWith('https://www.instagram.com/kodomedo/') ||
       u.startsWith('https://www.facebook.com/profile.php?id=61597474180812');

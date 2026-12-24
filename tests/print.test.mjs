@@ -49,6 +49,17 @@ group('PRINT · course question sheet', () => {
     assert(!sheet.querySelector('.feedback, .mark, .opt'), 'quiz answer UI leaked into the sheet');
     assert(!sheet.textContent.includes('الإجابة الصحيحة'), 'the correct answer leaked into the sheet');
     assert(!sheet.textContent.includes('✓'), 'answer marks leaked into the sheet');
+    eq(sheet.querySelectorAll('img').length, 0, 'the owner asked for a print copy without images');
+    eq(sheet.querySelectorAll('.prt-watermark span').length, 9, 'owner watermark should repeat across the page');
+    assert([...sheet.querySelectorAll('.prt-watermark span')].every((s) => s.textContent === 'medo king'),
+      'the watermark must carry the owner name');
+    const links = [...sheet.querySelectorAll('a')];
+    assert(links.length >= 2, 'the site link must be embedded in the file');
+    links.forEach((a) => {
+      eq(a.getAttribute('href'), 'https://medo-king-01.github.io/question-bank-site/');
+      eq(a.getAttribute('dir'), 'ltr', 'the URL must not be reshaped by RTL text');
+    });
+    includes(sheet.textContent, 'medo-king-01.github.io/question-bank-site', 'the link must be visible as text');
     assert(document.body.classList.contains('printing-course'), 'print-only body class missing');
     includes(document.title, 'أسئلة للطباعة', 'the PDF file name source should carry the course title');
 
@@ -59,11 +70,10 @@ group('PRINT · course question sheet', () => {
     eq(document.title, 'بنك الأسئلة التفاعلي — الفاينل', 'document title must be restored');
   });
 
-  it('escapes stems, keeps figures, and gives every option a paper checkbox', () => {
+  it('drops images, escapes stems, and lays short options out in two columns', () => {
     const { document, window } = boot();
     const button = openCourse(document, window, 'db');
     stubPrint(window);
-    const figures = ev(window, 'state.course.sections.reduce((n, s) => n + s.items.filter(it => it.fig).length, 0)');
     const mcqOptions = ev(window, "state.course.sections.filter(s => s.type === 'mcq').reduce((n, s) => n + s.items.reduce((m, it) => m + it.opts.length, 0), 0)");
     /* Simulate hostile bank content: the print sheet must use esc(), like the app. */
     ev(window, `state.course.sections[0].items[0].q = '<img src=x onerror="alert(1)"> نص'`);
@@ -73,11 +83,24 @@ group('PRINT · course question sheet', () => {
     assert(sheet, 'the print sheet was not built');
     eq(sheet.querySelectorAll('.prt-box').length, optionCount(window), 'every option needs a checkbox');
     eq(sheet.querySelectorAll('.prt-key').length, mcqOptions, 'only multiple-choice options get letter keys');
-    eq(sheet.querySelectorAll('.prt-fig img').length, figures, 'question figures must be printed');
-    sheet.querySelectorAll('.prt-fig img').forEach((img) => {
-      assert(/^data:image\//.test(img.getAttribute('src')), 'printed figures must be embedded');
-    });
+    eq(sheet.querySelectorAll('img').length, 0, 'question figures must never reach the print sheet');
+    assert(sheet.querySelectorAll('.prt-opts.two').length > 0, 'short choices should pair up to save paper');
+    assert(sheet.querySelectorAll('.prt-opts:not(.two)').length > 0, 'long choices must stay full width');
     eq(sheet.querySelectorAll('img[src="x"]').length, 0, 'markup inside a question survived escaping');
     includes(sheet.textContent, '<img src=x', 'the escaped stem must print verbatim');
+  });
+});
+
+group('PRINT · cleanup safety', () => {
+  it('drops a stale sheet on navigation when afterprint never fires', () => {
+    const { document, window } = boot();
+    const button = openCourse(document, window, 'db');
+    stubPrint(window);
+    button.click();
+    assert(document.getElementById('printSheet'), 'sheet should exist while printing');
+    ev(window, 'goHome()');
+    eq(document.getElementById('printSheet'), null, 'navigation must clear a stale print sheet');
+    assert(!document.body.classList.contains('printing-course'), 'print-only body class must be cleared');
+    eq(document.title, 'بنك الأسئلة التفاعلي — الفاينل', 'navigation restores the normal title');
   });
 });

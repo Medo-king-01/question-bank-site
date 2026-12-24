@@ -105,6 +105,9 @@ function discardCourseSession(courseId){
 function render(){
   closeLightbox(false);
   closeFinishConfirm(false);
+  /* A stale sheet must never shadow a later print (some engines skip
+     afterprint); navigation always rebuilds the screen from scratch. */
+  if (document.getElementById('printSheet')) closePrintSheet(false);
   const inPracticalReader = state.view === 'presentation';
   if (!inPracticalReader && document.body.classList.contains('practical-reader-mode')
       && document.fullscreenElement && document.exitFullscreen){
@@ -420,7 +423,7 @@ function renderCourse(){
       <span class="print-cta-ic" aria-hidden="true">${IC.printer}</span>
       <div class="print-cta-copy">
         <b>نسخة ورقية أو PDF</b>
-        <span>اطبع كل أسئلة المقرر واختياراتها بدون إجابات، أو اختر «حفظ كملف PDF» من نافذة الطباعة.</span>
+        <span>اطبع كل أسئلة المقرر بدون إجابات أو صور — اختر «حفظ كملف PDF» من نافذة الطباعة، ويمكنك تفعيل «الرؤوس والتذييلات» لإظهار أرقام الصفحات.</span>
       </div>
       <button class="ghost-btn" id="printCourseBtn" type="button">طباعة / PDF</button>
     </div>

@@ -364,45 +364,60 @@ function wireZoom(){
 /* ---------- printable course sheet ----------
    Printing is deliberately independent from quiz state: the sheet is built on
    demand, appended for the print pass only, and removed afterwards. It shows no
-   answer marks, feedback or notes, so the paper copy can be solved by hand.
-   "Save as PDF" in the browser's print dialog produces the PDF without adding a
-   PDF library (which could not shape Arabic text properly anyway). */
+   answer marks, feedback, notes or question images, so the paper copy is clean,
+   ink-light and can be solved by hand. The owner's name is a repeating, low-
+   opacity watermark and the site link is a real clickable anchor, which the
+   browser's "Save as PDF" keeps as a PDF link annotation. No PDF library is
+   involved (it could not shape Arabic text properly anyway). */
+const PRINT_SITE_URL = 'https://medo-king-01.github.io/question-bank-site/';
+const PRINT_SITE_LABEL = 'medo-king-01.github.io/question-bank-site';
+const PRINT_WATERMARK = 'medo king';
+/* Options short enough to pair in two columns save a lot of paper without
+   wrapping into an unreadable grid. Longer choices stay full width. */
+const PRINT_TWO_COL_MAX = 36;
 let printSheetOriginalTitle = null;
 let printSheetListeners = null;
 
 function printSheetHTML(course){
   let n = 0;
   const total = totalQ(course);
+  const mcqTotal = course.sections.filter(s => s.type === 'mcq')
+    .reduce((sum, s) => sum + s.items.length, 0);
   const sections = course.sections.map(section => {
     const questions = section.items.map(item => {
       n++;
-      const fig = item.fig && FIGS[item.fig]
-        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}"></figure>`
-        : '';
       const opts = item.opts.map((opt, j) => {
         /* True/false options already read "صح / خطأ"; letters would repeat it. */
         const key = item.secType === 'tf' ? ''
           : `<b class="prt-key">${esc(LETTERS[j] || String(j + 1))}</b>`;
         return `<li class="prt-opt"><span class="prt-box" aria-hidden="true"></span>${key}<span>${esc(opt)}</span></li>`;
       }).join('');
+      const twoColumns = item.opts.every(opt => String(opt).length <= PRINT_TWO_COL_MAX);
       return `<article class="prt-q">
         <div class="prt-stem"><span class="prt-no" aria-hidden="true">${n}</span><p>${esc(item.q)}</p></div>
-        ${fig}
-        <ul class="prt-opts" aria-label="اختيارات السؤال ${n}">${opts}</ul>
+        <ul class="prt-opts${twoColumns ? ' two' : ''}" aria-label="اختيارات السؤال ${n}">${opts}</ul>
       </article>`;
     }).join('');
     return `<section class="prt-section">
-      <h2 class="prt-sec"><span>${esc(section.title)}</span><small>${section.type === 'tf' ? 'صح / خطأ' : 'اختيار من متعدد'} · ${section.items.length} سؤال</small></h2>
+      <h2 class="prt-sec"><span>${esc(section.title)}</span><small>${esc(course.title)} · ${section.type === 'tf' ? 'صح / خطأ' : 'اختيار من متعدد'} · ${section.items.length} سؤال</small></h2>
       <div class="prt-qs">${questions}</div>
     </section>`;
   }).join('');
-  return `<header class="prt-head">
-      <p class="prt-brand">بنك الأسئلة التفاعلي — نسخة للطباعة</p>
+  return `<div class="prt-watermark" aria-hidden="true">${`<span>${PRINT_WATERMARK}</span>`.repeat(9)}</div>
+    <header class="prt-head">
+      <div class="prt-topline">
+        <p class="prt-brand">بنك الأسئلة التفاعلي — نسخة للطباعة</p>
+        <p class="prt-site">الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
+      </div>
       <h1>${esc(course.title)}</h1>
-      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · بدون إجابات — ضع علامة أمام اختيارك</p>
+      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · ${mcqTotal} اختيار من متعدد · ${total - mcqTotal} صح/خطأ</p>
+      <p class="prt-hint">ضع علامة داخل المربع أمام الاختيار الذي تراه صحيحًا — النسخة بدون إجابات.</p>
     </header>
     ${sections}
-    <p class="prt-end">نهاية أسئلة ${esc(course.title)} — ${total} سؤالًا</p>`;
+    <footer class="prt-end">
+      <p><b>${PRINT_WATERMARK}</b> — بنك الأسئلة التفاعلي</p>
+      <p>رابط الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
+    </footer>`;
 }
 
 function closePrintSheet(restoreTitle = true){

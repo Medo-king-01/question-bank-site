@@ -72,6 +72,10 @@ group('RENDER · welcome panel', () => {
     includes(print, 'body.printing-course #app', 'app chrome must be hidden when a course sheet prints');
     includes(print, '.prt-q{break-inside:avoid', 'questions must not split across pages');
     includes(print, '.prt-box{', 'paper choices need a printable checkbox');
+    includes(print, '.prt-watermark span{', 'the owner watermark must print on the sheet');
+    includes(print, '.prt-opts.two{display:grid', 'short choices should use two columns');
+    includes(print, '.prt-site a,.prt-end a{', 'the site link must be a clickable anchor');
+    assert(!print.includes('.prt-fig'), 'question images must not be part of the print sheet');
     includes(study, '.print-sheet{display:none}', 'the sheet must stay hidden on screen');
     includes(study, '.print-cta{', 'course setup needs a print/PDF entry point');
   });

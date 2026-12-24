@@ -1703,26 +1703,47 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
   a{color:#000;text-decoration:none}
 
   /* Course-wide question sheet (print the course without starting a quiz). */
-  .print-sheet{display:block!important;color:#000;font-size:10.5pt;line-height:1.7}
+  .print-sheet{display:block!important;position:relative;z-index:1;color:#000;font-size:10.5pt;line-height:1.7}
   body.printing-course #app,body.printing-course .top,body.printing-course .foot{display:none!important}
-  .prt-head{border-bottom:2px solid #000;padding-bottom:5mm;margin-bottom:6mm}
-  .prt-brand{font-size:9pt;font-weight:800;margin:0 0 2mm}
-  .prt-head h1{font-size:19pt;margin:0 0 2mm;line-height:1.35}
+
+  /* Owner watermark: fixed to the page box, so print engines repeat it on
+     every sheet. Purely text, never an image, and too light to hurt reading. */
+  .prt-watermark{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .prt-watermark span{position:absolute;font-size:31pt;font-weight:900;letter-spacing:.06em;white-space:nowrap;color:#000;opacity:.08;transform:rotate(-28deg)}
+  .prt-watermark span:nth-child(1){top:7%;left:4%}
+  .prt-watermark span:nth-child(2){top:7%;left:40%}
+  .prt-watermark span:nth-child(3){top:7%;left:76%}
+  .prt-watermark span:nth-child(4){top:36%;left:1%}
+  .prt-watermark span:nth-child(5){top:36%;left:37%}
+  .prt-watermark span:nth-child(6){top:36%;left:73%}
+  .prt-watermark span:nth-child(7){top:65%;left:8%}
+  .prt-watermark span:nth-child(8){top:65%;left:44%}
+  .prt-watermark span:nth-child(9){top:65%;left:80%}
+
+  .prt-head{border-bottom:2px solid #000;padding-bottom:4.5mm;margin-bottom:6mm;break-after:avoid;page-break-after:avoid}
+  .prt-topline{display:flex;justify-content:space-between;align-items:baseline;gap:4mm;flex-wrap:wrap}
+  .prt-brand{font-size:9pt;font-weight:800;margin:0}
+  .prt-site{font-size:8.5pt;margin:0;color:#333}
+  .prt-site a,.prt-end a{color:#000;text-decoration:underline}
+  .prt-head h1{font-size:20pt;margin:2.5mm 0 1.5mm;line-height:1.35}
   .prt-meta{font-size:10pt;margin:0}
+  .prt-hint{font-size:9pt;margin:2mm 0 0;color:#222}
   .prt-section{margin:0 0 7mm}
+  .prt-section + .prt-section{margin-top:8mm}
   .prt-sec{display:flex;justify-content:space-between;align-items:baseline;gap:4mm;font-size:12.5pt;margin:0 0 3mm;padding-bottom:1.5mm;border-bottom:1px solid #999;break-after:avoid;page-break-after:avoid}
-  .prt-sec small{font-size:8.5pt;font-weight:600;white-space:nowrap}
-  .prt-q{break-inside:avoid;page-break-inside:avoid;margin:0 0 4.5mm}
+  .prt-sec small{font-size:8.5pt;font-weight:600;text-align:left}
+  .prt-q{break-inside:avoid;page-break-inside:avoid;margin:0 0 4mm;padding-bottom:3.5mm;border-bottom:1px solid #dcdcdc}
+  .prt-q:last-child{border-bottom:0;padding-bottom:0}
   .prt-stem{display:flex;gap:2.5mm;align-items:flex-start}
   .prt-stem p{margin:0;font-weight:700}
-  .prt-no{flex:none;min-width:7mm;font-weight:900}
+  .prt-no{flex:none;min-width:7mm;font-weight:900;font-variant-numeric:tabular-nums}
   .prt-opts{list-style:none;margin:2mm 0 0;padding:0;padding-inline-start:9.5mm}
+  .prt-opts.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7mm}
   .prt-opt{display:flex;gap:2mm;align-items:flex-start;margin:0 0 1.2mm}
   .prt-box{flex:none;width:3.4mm;height:3.4mm;border:1px solid #000;margin-top:1.6mm}
   .prt-key{flex:none;min-width:4mm;font-weight:800}
-  .prt-fig{margin:2mm 0;text-align:center}
-  .prt-fig img{max-width:100%;max-height:70mm;border:1px solid #777}
-  .prt-end{font-size:9pt;text-align:center;border-top:1px solid #999;margin-top:6mm;padding-top:2mm}
+  .prt-end{font-size:9pt;text-align:center;border-top:1px solid #999;margin-top:8mm;padding-top:2.5mm}
+  .prt-end p{margin:0 0 1mm}
 }
 
 
@@ -2955,6 +2976,9 @@ function discardCourseSession(courseId){
 function render(){
   closeLightbox(false);
   closeFinishConfirm(false);
+  /* A stale sheet must never shadow a later print (some engines skip
+     afterprint); navigation always rebuilds the screen from scratch. */
+  if (document.getElementById('printSheet')) closePrintSheet(false);
   const inPracticalReader = state.view === 'presentation';
   if (!inPracticalReader && document.body.classList.contains('practical-reader-mode')
       && document.fullscreenElement && document.exitFullscreen){
@@ -3270,7 +3294,7 @@ function renderCourse(){
       <span class="print-cta-ic" aria-hidden="true">${IC.printer}</span>
       <div class="print-cta-copy">
         <b>نسخة ورقية أو PDF</b>
-        <span>اطبع كل أسئلة المقرر واختياراتها بدون إجابات، أو اختر «حفظ كملف PDF» من نافذة الطباعة.</span>
+        <span>اطبع كل أسئلة المقرر بدون إجابات أو صور — اختر «حفظ كملف PDF» من نافذة الطباعة، ويمكنك تفعيل «الرؤوس والتذييلات» لإظهار أرقام الصفحات.</span>
       </div>
       <button class="ghost-btn" id="printCourseBtn" type="button">طباعة / PDF</button>
     </div>
@@ -5122,45 +5146,60 @@ function wireZoom(){
 /* ---------- printable course sheet ----------
    Printing is deliberately independent from quiz state: the sheet is built on
    demand, appended for the print pass only, and removed afterwards. It shows no
-   answer marks, feedback or notes, so the paper copy can be solved by hand.
-   "Save as PDF" in the browser's print dialog produces the PDF without adding a
-   PDF library (which could not shape Arabic text properly anyway). */
+   answer marks, feedback, notes or question images, so the paper copy is clean,
+   ink-light and can be solved by hand. The owner's name is a repeating, low-
+   opacity watermark and the site link is a real clickable anchor, which the
+   browser's "Save as PDF" keeps as a PDF link annotation. No PDF library is
+   involved (it could not shape Arabic text properly anyway). */
+const PRINT_SITE_URL = 'https://medo-king-01.github.io/question-bank-site/';
+const PRINT_SITE_LABEL = 'medo-king-01.github.io/question-bank-site';
+const PRINT_WATERMARK = 'medo king';
+/* Options short enough to pair in two columns save a lot of paper without
+   wrapping into an unreadable grid. Longer choices stay full width. */
+const PRINT_TWO_COL_MAX = 36;
 let printSheetOriginalTitle = null;
 let printSheetListeners = null;
 
 function printSheetHTML(course){
   let n = 0;
   const total = totalQ(course);
+  const mcqTotal = course.sections.filter(s => s.type === 'mcq')
+    .reduce((sum, s) => sum + s.items.length, 0);
   const sections = course.sections.map(section => {
     const questions = section.items.map(item => {
       n++;
-      const fig = item.fig && FIGS[item.fig]
-        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}"></figure>`
-        : '';
       const opts = item.opts.map((opt, j) => {
         /* True/false options already read "صح / خطأ"; letters would repeat it. */
         const key = item.secType === 'tf' ? ''
           : `<b class="prt-key">${esc(LETTERS[j] || String(j + 1))}</b>`;
         return `<li class="prt-opt"><span class="prt-box" aria-hidden="true"></span>${key}<span>${esc(opt)}</span></li>`;
       }).join('');
+      const twoColumns = item.opts.every(opt => String(opt).length <= PRINT_TWO_COL_MAX);
       return `<article class="prt-q">
         <div class="prt-stem"><span class="prt-no" aria-hidden="true">${n}</span><p>${esc(item.q)}</p></div>
-        ${fig}
-        <ul class="prt-opts" aria-label="اختيارات السؤال ${n}">${opts}</ul>
+        <ul class="prt-opts${twoColumns ? ' two' : ''}" aria-label="اختيارات السؤال ${n}">${opts}</ul>
       </article>`;
     }).join('');
     return `<section class="prt-section">
-      <h2 class="prt-sec"><span>${esc(section.title)}</span><small>${section.type === 'tf' ? 'صح / خطأ' : 'اختيار من متعدد'} · ${section.items.length} سؤال</small></h2>
+      <h2 class="prt-sec"><span>${esc(section.title)}</span><small>${esc(course.title)} · ${section.type === 'tf' ? 'صح / خطأ' : 'اختيار من متعدد'} · ${section.items.length} سؤال</small></h2>
       <div class="prt-qs">${questions}</div>
     </section>`;
   }).join('');
-  return `<header class="prt-head">
-      <p class="prt-brand">بنك الأسئلة التفاعلي — نسخة للطباعة</p>
+  return `<div class="prt-watermark" aria-hidden="true">${`<span>${PRINT_WATERMARK}</span>`.repeat(9)}</div>
+    <header class="prt-head">
+      <div class="prt-topline">
+        <p class="prt-brand">بنك الأسئلة التفاعلي — نسخة للطباعة</p>
+        <p class="prt-site">الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
+      </div>
       <h1>${esc(course.title)}</h1>
-      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · بدون إجابات — ضع علامة أمام اختيارك</p>
+      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · ${mcqTotal} اختيار من متعدد · ${total - mcqTotal} صح/خطأ</p>
+      <p class="prt-hint">ضع علامة داخل المربع أمام الاختيار الذي تراه صحيحًا — النسخة بدون إجابات.</p>
     </header>
     ${sections}
-    <p class="prt-end">نهاية أسئلة ${esc(course.title)} — ${total} سؤالًا</p>`;
+    <footer class="prt-end">
+      <p><b>${PRINT_WATERMARK}</b> — بنك الأسئلة التفاعلي</p>
+      <p>رابط الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
+    </footer>`;
 }
 
 function closePrintSheet(restoreTitle = true){
