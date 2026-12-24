@@ -1705,6 +1705,9 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
   /* Course-wide question sheet (print the course without starting a quiz). */
   .print-sheet{display:block!important;position:relative;z-index:1;color:#000;font-size:10.5pt;line-height:1.7}
   body.printing-course #app,body.printing-course .top,body.printing-course .foot{display:none!important}
+  /* Chromium: @page margin 0 (injected at print time) hides the browser's own
+     URL/footer; clone padding restores the margins on every printed page. */
+  body.print-zero-margin .print-sheet{padding:13mm 11mm;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
   /* Owner watermark: fixed to the page box, so print engines repeat it on
      every sheet. Purely text, never an image, and too light to hurt reading. */
@@ -1737,6 +1740,9 @@ specialty select:focus-visible{outline:3px solid var(--focus);outline-offset:2px
   .prt-stem{display:flex;gap:2.5mm;align-items:flex-start}
   .prt-stem p{margin:0;font-weight:700}
   .prt-no{flex:none;min-width:7mm;font-weight:900;font-variant-numeric:tabular-nums}
+  .prt-fig{margin:3mm 0;text-align:center;break-inside:avoid;page-break-inside:avoid}
+  .prt-fig img{display:block;max-width:100%;max-height:70mm;margin:0 auto;padding:1mm;border:1px solid #999;background:#fff}
+  .prt-fig figcaption{font-size:8pt;color:#333;margin-top:1mm}
   .prt-opts{list-style:none;margin:2mm 0 0;padding:0;padding-inline-start:9.5mm}
   .prt-opts.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7mm}
   .prt-opt{display:flex;gap:2mm;align-items:flex-start;margin:0 0 1.2mm}
@@ -3294,7 +3300,9 @@ function renderCourse(){
       <span class="print-cta-ic" aria-hidden="true">${IC.printer}</span>
       <div class="print-cta-copy">
         <b>نسخة ورقية أو PDF</b>
-        <span>اطبع كل أسئلة المقرر بدون إجابات أو صور — اختر «حفظ كملف PDF» من نافذة الطباعة، ويمكنك تفعيل «الرؤوس والتذييلات» لإظهار أرقام الصفحات.</span>
+        <span>${chromiumPrintEngine()
+          ? 'من نافذة الطباعة اختر «حفظ كملف PDF» — رابط المتصفح يُخفى تلقائيًا، واسمك ورابط الموقع مطبوعان داخل الورقة.'
+          : 'من نافذة الطباعة اختر «حفظ كملف PDF» وأوقف «الرؤوس والتذييلات» حتى لا يظهر رابط المتصفح — اسمك ورابط الموقع مطبوعان داخل الورقة.'}</span>
       </div>
       <button class="ghost-btn" id="printCourseBtn" type="button">طباعة / PDF</button>
     </div>
@@ -5146,11 +5154,12 @@ function wireZoom(){
 /* ---------- printable course sheet ----------
    Printing is deliberately independent from quiz state: the sheet is built on
    demand, appended for the print pass only, and removed afterwards. It shows no
-   answer marks, feedback, notes or question images, so the paper copy is clean,
-   ink-light and can be solved by hand. The owner's name is a repeating, low-
-   opacity watermark and the site link is a real clickable anchor, which the
-   browser's "Save as PDF" keeps as a PDF link annotation. No PDF library is
-   involved (it could not shape Arabic text properly anyway). */
+   answer marks, feedback or notes, so the paper copy is clean and can be solved
+   by hand. Question figures are embedded as data URIs and print with the sheet.
+   The owner's name is a repeating, low-opacity watermark and the site link is a
+   real clickable anchor, which the browser's "Save as PDF" keeps as a PDF link
+   annotation. No PDF library is involved (it could not shape Arabic text
+   properly anyway). */
 const PRINT_SITE_URL = 'https://medo-king-01.github.io/question-bank-site/';
 const PRINT_SITE_LABEL = 'medo-king-01.github.io/question-bank-site';
 const PRINT_WATERMARK = 'medo king';
@@ -5159,6 +5168,17 @@ const PRINT_WATERMARK = 'medo king';
 const PRINT_TWO_COL_MAX = 36;
 let printSheetOriginalTitle = null;
 let printSheetListeners = null;
+
+/* Chromium hides its own page header/footer (date, page URL, page number) when
+   the @page margin is zero, which is the only way a page can suppress the
+   proxy/preview URL the browser would otherwise stamp on every sheet. WebKit
+   and Gecko do not behave the same way, so they keep normal page margins and
+   the on-screen hint asks the student to untick "Headers and footers". */
+function chromiumPrintEngine(){
+  const ua = navigator.userAgent || '';
+  if (/Firefox|FxiOS|CriOS|EdgiOS|OPiOS/.test(ua)) return false;
+  return /Chrome\/|Chromium\/|Edg\/|EdgA\/|OPR\/|SamsungBrowser\//.test(ua);
+}
 
 function printSheetHTML(course){
   let n = 0;
@@ -5174,9 +5194,13 @@ function printSheetHTML(course){
           : `<b class="prt-key">${esc(LETTERS[j] || String(j + 1))}</b>`;
         return `<li class="prt-opt"><span class="prt-box" aria-hidden="true"></span>${key}<span>${esc(opt)}</span></li>`;
       }).join('');
+      const fig = item.fig && FIGS[item.fig]
+        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}"><figcaption>شكل السؤال ${n}</figcaption></figure>`
+        : '';
       const twoColumns = item.opts.every(opt => String(opt).length <= PRINT_TWO_COL_MAX);
       return `<article class="prt-q">
         <div class="prt-stem"><span class="prt-no" aria-hidden="true">${n}</span><p>${esc(item.q)}</p></div>
+        ${fig}
         <ul class="prt-opts${twoColumns ? ' two' : ''}" aria-label="اختيارات السؤال ${n}">${opts}</ul>
       </article>`;
     }).join('');
@@ -5206,6 +5230,9 @@ function closePrintSheet(restoreTitle = true){
   const sheet = document.getElementById('printSheet');
   if (sheet) sheet.remove();
   document.body.classList.remove('printing-course');
+  document.body.classList.remove('print-zero-margin');
+  const pageStyle = document.getElementById('printPageStyle');
+  if (pageStyle) pageStyle.remove();
   if (printSheetListeners){
     window.removeEventListener('afterprint', printSheetListeners.after);
     window.removeEventListener('focus', printSheetListeners.refocus);
@@ -5224,6 +5251,15 @@ function printCourse(course){
   sheet.innerHTML = printSheetHTML(course);
   document.body.appendChild(sheet);
   document.body.classList.add('printing-course');
+  if (chromiumPrintEngine()){
+    /* Zero page margin + cloned padding keeps real margins on every page
+       while removing the browser-stamped URL/footer entirely. */
+    document.body.classList.add('print-zero-margin');
+    const pageStyle = document.createElement('style');
+    pageStyle.id = 'printPageStyle';
+    pageStyle.textContent = '@page{size:A4;margin:0}';
+    document.head.appendChild(pageStyle);
+  }
   printSheetOriginalTitle = document.title;
   /* Chrome and Firefox use document.title as the suggested PDF file name. */
   document.title = `${course.title} — أسئلة للطباعة`;

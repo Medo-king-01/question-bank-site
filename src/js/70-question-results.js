@@ -364,11 +364,12 @@ function wireZoom(){
 /* ---------- printable course sheet ----------
    Printing is deliberately independent from quiz state: the sheet is built on
    demand, appended for the print pass only, and removed afterwards. It shows no
-   answer marks, feedback, notes or question images, so the paper copy is clean,
-   ink-light and can be solved by hand. The owner's name is a repeating, low-
-   opacity watermark and the site link is a real clickable anchor, which the
-   browser's "Save as PDF" keeps as a PDF link annotation. No PDF library is
-   involved (it could not shape Arabic text properly anyway). */
+   answer marks, feedback or notes, so the paper copy is clean and can be solved
+   by hand. Question figures are embedded as data URIs and print with the sheet.
+   The owner's name is a repeating, low-opacity watermark and the site link is a
+   real clickable anchor, which the browser's "Save as PDF" keeps as a PDF link
+   annotation. No PDF library is involved (it could not shape Arabic text
+   properly anyway). */
 const PRINT_SITE_URL = 'https://medo-king-01.github.io/question-bank-site/';
 const PRINT_SITE_LABEL = 'medo-king-01.github.io/question-bank-site';
 const PRINT_WATERMARK = 'medo king';
@@ -377,6 +378,17 @@ const PRINT_WATERMARK = 'medo king';
 const PRINT_TWO_COL_MAX = 36;
 let printSheetOriginalTitle = null;
 let printSheetListeners = null;
+
+/* Chromium hides its own page header/footer (date, page URL, page number) when
+   the @page margin is zero, which is the only way a page can suppress the
+   proxy/preview URL the browser would otherwise stamp on every sheet. WebKit
+   and Gecko do not behave the same way, so they keep normal page margins and
+   the on-screen hint asks the student to untick "Headers and footers". */
+function chromiumPrintEngine(){
+  const ua = navigator.userAgent || '';
+  if (/Firefox|FxiOS|CriOS|EdgiOS|OPiOS/.test(ua)) return false;
+  return /Chrome\/|Chromium\/|Edg\/|EdgA\/|OPR\/|SamsungBrowser\//.test(ua);
+}
 
 function printSheetHTML(course){
   let n = 0;
@@ -392,9 +404,13 @@ function printSheetHTML(course){
           : `<b class="prt-key">${esc(LETTERS[j] || String(j + 1))}</b>`;
         return `<li class="prt-opt"><span class="prt-box" aria-hidden="true"></span>${key}<span>${esc(opt)}</span></li>`;
       }).join('');
+      const fig = item.fig && FIGS[item.fig]
+        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}"><figcaption>شكل السؤال ${n}</figcaption></figure>`
+        : '';
       const twoColumns = item.opts.every(opt => String(opt).length <= PRINT_TWO_COL_MAX);
       return `<article class="prt-q">
         <div class="prt-stem"><span class="prt-no" aria-hidden="true">${n}</span><p>${esc(item.q)}</p></div>
+        ${fig}
         <ul class="prt-opts${twoColumns ? ' two' : ''}" aria-label="اختيارات السؤال ${n}">${opts}</ul>
       </article>`;
     }).join('');
@@ -424,6 +440,9 @@ function closePrintSheet(restoreTitle = true){
   const sheet = document.getElementById('printSheet');
   if (sheet) sheet.remove();
   document.body.classList.remove('printing-course');
+  document.body.classList.remove('print-zero-margin');
+  const pageStyle = document.getElementById('printPageStyle');
+  if (pageStyle) pageStyle.remove();
   if (printSheetListeners){
     window.removeEventListener('afterprint', printSheetListeners.after);
     window.removeEventListener('focus', printSheetListeners.refocus);
@@ -442,6 +461,15 @@ function printCourse(course){
   sheet.innerHTML = printSheetHTML(course);
   document.body.appendChild(sheet);
   document.body.classList.add('printing-course');
+  if (chromiumPrintEngine()){
+    /* Zero page margin + cloned padding keeps real margins on every page
+       while removing the browser-stamped URL/footer entirely. */
+    document.body.classList.add('print-zero-margin');
+    const pageStyle = document.createElement('style');
+    pageStyle.id = 'printPageStyle';
+    pageStyle.textContent = '@page{size:A4;margin:0}';
+    document.head.appendChild(pageStyle);
+  }
   printSheetOriginalTitle = document.title;
   /* Chrome and Firefox use document.title as the suggested PDF file name. */
   document.title = `${course.title} — أسئلة للطباعة`;

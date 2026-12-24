@@ -423,7 +423,9 @@ function renderCourse(){
       <span class="print-cta-ic" aria-hidden="true">${IC.printer}</span>
       <div class="print-cta-copy">
         <b>نسخة ورقية أو PDF</b>
-        <span>اطبع كل أسئلة المقرر بدون إجابات أو صور — اختر «حفظ كملف PDF» من نافذة الطباعة، ويمكنك تفعيل «الرؤوس والتذييلات» لإظهار أرقام الصفحات.</span>
+        <span>${chromiumPrintEngine()
+          ? 'من نافذة الطباعة اختر «حفظ كملف PDF» — رابط المتصفح يُخفى تلقائيًا، واسمك ورابط الموقع مطبوعان داخل الورقة.'
+          : 'من نافذة الطباعة اختر «حفظ كملف PDF» وأوقف «الرؤوس والتذييلات» حتى لا يظهر رابط المتصفح — اسمك ورابط الموقع مطبوعان داخل الورقة.'}</span>
       </div>
       <button class="ghost-btn" id="printCourseBtn" type="button">طباعة / PDF</button>
     </div>

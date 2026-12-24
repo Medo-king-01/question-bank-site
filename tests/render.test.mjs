@@ -75,7 +75,8 @@ group('RENDER · welcome panel', () => {
     includes(print, '.prt-watermark span{', 'the owner watermark must print on the sheet');
     includes(print, '.prt-opts.two{display:grid', 'short choices should use two columns');
     includes(print, '.prt-site a,.prt-end a{', 'the site link must be a clickable anchor');
-    assert(!print.includes('.prt-fig'), 'question images must not be part of the print sheet');
+    includes(print, '.prt-fig img{', 'attached question figures must print');
+    includes(print, 'body.print-zero-margin .print-sheet{', 'Chromium must drop its stamped URL without losing page margins');
     includes(study, '.print-sheet{display:none}', 'the sheet must stay hidden on screen');
     includes(study, '.print-cta{', 'course setup needs a print/PDF entry point');
   });
