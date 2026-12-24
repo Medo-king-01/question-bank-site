@@ -63,6 +63,18 @@ group('RENDER · welcome panel', () => {
     assert(css.includes('@media print'), 'print stylesheet missing');
     assert(css.includes('.quiz-jump'), 'print rules must hide floating quiz buttons');
   });
+
+  it('prints a whole course as a clean A4 question sheet without answers', () => {
+    const print = read('src/styles/polish.css');
+    const study = read('src/styles/study.css');
+    includes(print, '@page{size:A4', 'print sheet must declare an A4 page box');
+    includes(print, '.print-sheet{display:block!important', 'the sheet must only render while printing');
+    includes(print, 'body.printing-course #app', 'app chrome must be hidden when a course sheet prints');
+    includes(print, '.prt-q{break-inside:avoid', 'questions must not split across pages');
+    includes(print, '.prt-box{', 'paper choices need a printable checkbox');
+    includes(study, '.print-sheet{display:none}', 'the sheet must stay hidden on screen');
+    includes(study, '.print-cta{', 'course setup needs a print/PDF entry point');
+  });
 });
 
 group('RENDER · site footer', () => {

@@ -361,6 +361,88 @@ function wireZoom(){
   });
 }
 
+/* ---------- printable course sheet ----------
+   Printing is deliberately independent from quiz state: the sheet is built on
+   demand, appended for the print pass only, and removed afterwards. It shows no
+   answer marks, feedback or notes, so the paper copy can be solved by hand.
+   "Save as PDF" in the browser's print dialog produces the PDF without adding a
+   PDF library (which could not shape Arabic text properly anyway). */
+let printSheetOriginalTitle = null;
+let printSheetListeners = null;
+
+function printSheetHTML(course){
+  let n = 0;
+  const total = totalQ(course);
+  const sections = course.sections.map(section => {
+    const questions = section.items.map(item => {
+      n++;
+      const fig = item.fig && FIGS[item.fig]
+        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}"></figure>`
+        : '';
+      const opts = item.opts.map((opt, j) => {
+        /* True/false options already read "صح / خطأ"; letters would repeat it. */
+        const key = item.secType === 'tf' ? ''
+          : `<b class="prt-key">${esc(LETTERS[j] || String(j + 1))}</b>`;
+        return `<li class="prt-opt"><span class="prt-box" aria-hidden="true"></span>${key}<span>${esc(opt)}</span></li>`;
+      }).join('');
+      return `<article class="prt-q">
+        <div class="prt-stem"><span class="prt-no" aria-hidden="true">${n}</span><p>${esc(item.q)}</p></div>
+        ${fig}
+        <ul class="prt-opts" aria-label="اختيارات السؤال ${n}">${opts}</ul>
+      </article>`;
+    }).join('');
+    return `<section class="prt-section">
+      <h2 class="prt-sec"><span>${esc(section.title)}</span><small>${section.type === 'tf' ? 'صح / خطأ' : 'اختيار من متعدد'} · ${section.items.length} سؤال</small></h2>
+      <div class="prt-qs">${questions}</div>
+    </section>`;
+  }).join('');
+  return `<header class="prt-head">
+      <p class="prt-brand">بنك الأسئلة التفاعلي — نسخة للطباعة</p>
+      <h1>${esc(course.title)}</h1>
+      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · بدون إجابات — ضع علامة أمام اختيارك</p>
+    </header>
+    ${sections}
+    <p class="prt-end">نهاية أسئلة ${esc(course.title)} — ${total} سؤالًا</p>`;
+}
+
+function closePrintSheet(restoreTitle = true){
+  const sheet = document.getElementById('printSheet');
+  if (sheet) sheet.remove();
+  document.body.classList.remove('printing-course');
+  if (printSheetListeners){
+    window.removeEventListener('afterprint', printSheetListeners.after);
+    window.removeEventListener('focus', printSheetListeners.refocus);
+    printSheetListeners = null;
+  }
+  if (restoreTitle && printSheetOriginalTitle !== null) document.title = printSheetOriginalTitle;
+  printSheetOriginalTitle = null;
+}
+
+function printCourse(course){
+  if (!course || typeof course.id !== 'string' || !totalQ(course)) return;
+  closePrintSheet();
+  const sheet = document.createElement('div');
+  sheet.className = 'print-sheet';
+  sheet.id = 'printSheet';
+  sheet.innerHTML = printSheetHTML(course);
+  document.body.appendChild(sheet);
+  document.body.classList.add('printing-course');
+  printSheetOriginalTitle = document.title;
+  /* Chrome and Firefox use document.title as the suggested PDF file name. */
+  document.title = `${course.title} — أسئلة للطباعة`;
+  /* Most engines fire afterprint when the dialog closes; the refocus path
+     covers mobile/Safari. The short guard ignores a stray focus from the
+     click itself so a sheet can never be removed before the dialog reads it. */
+  const startedAt = Date.now();
+  const after = () => closePrintSheet();
+  const refocus = () => { if (Date.now() - startedAt >= 400) closePrintSheet(); };
+  printSheetListeners = {after, refocus};
+  window.addEventListener('afterprint', after);
+  window.addEventListener('focus', refocus);
+  try{ window.print(); }
+  catch(err){ closePrintSheet(); }
+}
+
 /* Study navigation dock + auto-advance after answering. */
 let STUDY_AUTO_ADVANCE_MS = 2000;   // let (not const) so tests can shorten it
 let STUDY_CORRECT_ADVANCE_MS = 1000;  // correct-answer pause (tests shorten it too)

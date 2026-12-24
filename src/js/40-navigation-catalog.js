@@ -416,6 +416,14 @@ function renderCourse(){
       <button class="primary" id="startBtn" ${nSel?'':'disabled'}>ابدأ الحل (${state.mode==='exam' && state.examCount!=='all'?Math.min(Number(state.examCount),nSel):nSel} سؤال)</button>
       ${best !== undefined ?`<span style="color:var(--ink-soft);font-size:13.5px">أفضل نتيجة: ${best}%</span>`:''}
     </div>
+    <div class="print-cta">
+      <span class="print-cta-ic" aria-hidden="true">${IC.printer}</span>
+      <div class="print-cta-copy">
+        <b>نسخة ورقية أو PDF</b>
+        <span>اطبع كل أسئلة المقرر واختياراتها بدون إجابات، أو اختر «حفظ كملف PDF» من نافذة الطباعة.</span>
+      </div>
+      <button class="ghost-btn" id="printCourseBtn" type="button">طباعة / PDF</button>
+    </div>
     <p class="kbd-hint">اختصارات لوحة المفاتيح داخل الاختبار: الأرقام (١–٤) للاختيار · الأسهم ↑↓ للتنقل بين الاختيارات · Enter لإظهار الإجابة في وضع التدريب · شريط التنقل أسفل الشاشة للسابق والتالي وكتابة رقم السؤال</p>
   </div>`;
 
@@ -446,6 +454,7 @@ function renderCourse(){
   $('#timerChk').onchange=e=>{state.timerEnabled=e.target.checked;$('#timerMinutes').disabled=!state.timerEnabled;saveExamPrefs();};
   $('#timerMinutes').onchange=e=>{state.timerMinutes=Math.min(180,Math.max(1,Number(e.target.value)||30));e.target.value=state.timerMinutes;saveExamPrefs();};
   $('#startBtn').onclick = () => startQuiz();
+  if ($('#printCourseBtn')) $('#printCourseBtn').onclick = () => printCourse(c);
   if ($('#courseResumeBtn')) $('#courseResumeBtn').onclick = () => resumeSession(c.id);
   if ($('#courseDropBtn')) $('#courseDropBtn').onclick = () => { discardCourseSession(c.id); renderCourse(); focusWithoutScroll($('#courseTitle')); };
   if ($('#coursePracticalBtn')) $('#coursePracticalBtn').onclick = () => openPresentation(c.id);
