@@ -51,6 +51,12 @@ group('PRINT · course question sheet', () => {
     assert(!sheet.textContent.includes('الإجابة الصحيحة'), 'the correct answer leaked into the sheet');
     assert(!sheet.textContent.includes('✓'), 'answer marks leaked into the sheet');
     eq(sheet.querySelectorAll('.prt-fig img').length, figures, 'every attached figure must print with its question');
+    includes(sheet.querySelector('.prt-meta').textContent, `${figures} شكلًا مطبوعًا`,
+      'the header must state how many figures the printed copy carries');
+    [...sheet.querySelectorAll('.prt-fig img')].forEach((img) => {
+      eq(img.getAttribute('loading'), 'eager', 'figures must not be lazy-loaded for print');
+      eq(img.getAttribute('decoding'), 'sync', 'figures must decode with the sheet, not after it');
+    });
     eq(sheet.querySelectorAll('.prt-watermark span').length, 9, 'owner watermark should repeat across the page');
     assert([...sheet.querySelectorAll('.prt-watermark span')].every((s) => s.textContent === 'medo king'),
       'the watermark must carry the owner name');

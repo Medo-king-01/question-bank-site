@@ -74,6 +74,7 @@ function openCourse(id){
   state.searchQuery='';
   state.course=course;
   state.picked=course.sections.map(s=>s.id);
+  warmCourseFigures(course);
   render();window.scrollTo(0,0);focusWithoutScroll($('#courseTitle'));
 }
 function leaveQuiz(){

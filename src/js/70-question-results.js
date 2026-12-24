@@ -395,6 +395,10 @@ function printSheetHTML(course){
   const total = totalQ(course);
   const mcqTotal = course.sections.filter(s => s.type === 'mcq')
     .reduce((sum, s) => sum + s.items.length, 0);
+  /* Counted, not guessed: the header states how many figures travel with the
+     printed copy, so a missing-image PDF is immediately visible as wrong. */
+  const figTotal = course.sections.reduce((sum, s) =>
+    sum + s.items.filter(it => it.fig && FIGS[it.fig]).length, 0);
   const sections = course.sections.map(section => {
     const questions = section.items.map(item => {
       n++;
@@ -405,7 +409,7 @@ function printSheetHTML(course){
         return `<li class="prt-opt"><span class="prt-box" aria-hidden="true"></span>${key}<span>${esc(opt)}</span></li>`;
       }).join('');
       const fig = item.fig && FIGS[item.fig]
-        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}"><figcaption>شكل السؤال ${n}</figcaption></figure>`
+        ? `<figure class="prt-fig"><img src="${FIGS[item.fig]}" alt="شكل توضيحي للسؤال ${n}" loading="eager" decoding="sync"><figcaption>شكل السؤال ${n}</figcaption></figure>`
         : '';
       const twoColumns = item.opts.every(opt => String(opt).length <= PRINT_TWO_COL_MAX);
       return `<article class="prt-q">
@@ -426,7 +430,7 @@ function printSheetHTML(course){
         <p class="prt-site">الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
       </div>
       <h1>${esc(course.title)}</h1>
-      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · ${mcqTotal} اختيار من متعدد · ${total - mcqTotal} صح/خطأ</p>
+      <p class="prt-meta">${total} سؤالًا · ${course.sections.length} قسمًا · ${mcqTotal} اختيار من متعدد · ${total - mcqTotal} صح/خطأ${figTotal ? ` · ${figTotal} شكلًا مطبوعًا` : ''}</p>
       <p class="prt-hint">ضع علامة داخل المربع أمام الاختيار الذي تراه صحيحًا — النسخة بدون إجابات.</p>
     </header>
     ${sections}
@@ -434,6 +438,36 @@ function printSheetHTML(course){
       <p><b>${PRINT_WATERMARK}</b> — بنك الأسئلة التفاعلي</p>
       <p>رابط الموقع: <a href="${PRINT_SITE_URL}" dir="ltr">${PRINT_SITE_LABEL}</a></p>
     </footer>`;
+}
+
+/* Figures are data URIs, but an image the browser has never decoded can still
+   be blank the instant window.print() runs. Opening a course warms its figures
+   while the student reads the setup screen. */
+function warmCourseFigures(course){
+  if (!course || typeof Image !== 'function') return;
+  const sources = new Set();
+  course.sections.forEach(section => section.items.forEach(item => {
+    if (item.fig && FIGS[item.fig]) sources.add(FIGS[item.fig]);
+  }));
+  sources.forEach(src => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  });
+}
+
+/* Print only once the sheet's figures are decoded; a stalled decode must never
+   keep the dialog shut, so a short timeout opens it regardless. */
+function whenPrintImagesReady(sheet, done){
+  const waiting = Array.from(sheet.querySelectorAll('.prt-fig img'))
+    .filter(img => typeof img.decode === 'function' && !img.complete);
+  if (!waiting.length){ done(); return; }
+  let opened = false;
+  const open = () => { if (opened) return; opened = true; done(); };
+  const guard = setTimeout(open, 1200);
+  Promise.all(waiting.map(img => img.decode().catch(() => {})))
+    .then(() => { clearTimeout(guard); requestAnimationFrame(() => requestAnimationFrame(open)); })
+    .catch(() => { clearTimeout(guard); open(); });
 }
 
 function closePrintSheet(restoreTitle = true){
@@ -482,8 +516,10 @@ function printCourse(course){
   printSheetListeners = {after, refocus};
   window.addEventListener('afterprint', after);
   window.addEventListener('focus', refocus);
-  try{ window.print(); }
-  catch(err){ closePrintSheet(); }
+  whenPrintImagesReady(sheet, () => {
+    try{ window.print(); }
+    catch(err){ closePrintSheet(); }
+  });
 }
 
 /* Study navigation dock + auto-advance after answering. */
